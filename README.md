@@ -86,6 +86,13 @@ Beim ersten Aufruf öffnet sich die Einrichtung unter `/setup`. Dort legst du de
 
 Die Verwaltung findest du anschließend unter `/admin`. Module schaltest du unter **Einstellungen → Module** ein.
 
+**Einrichtung ohne Browser** (z. B. für automatische Installationen), während das Forum läuft:
+
+```bash
+RP_ADMIN_PASSWORD='sicheres-passwort' node scripts/setup.js \
+  --community "Meine Stadt RP" --name Admin --email admin@example.com
+```
+
 ## HTTPS mit Reverse-Proxy
 
 Mit `NODE_ENV=production` setzt das Forum sichere Cookies. Es muss dann über HTTPS erreichbar sein.

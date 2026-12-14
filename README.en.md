@@ -88,6 +88,13 @@ On first access the setup page opens at `/setup`. Enter your community's name an
 
 The administration is available at `/admin`. Switch modules on under **Einstellungen → Module** (Settings → Modules).
 
+**Setup without a browser** (e.g. for automated installs), while the forum is running:
+
+```bash
+RP_ADMIN_PASSWORD='a-strong-password' node scripts/setup.js \
+  --community "My City RP" --name Admin --email admin@example.com
+```
+
 ## HTTPS with a reverse proxy
 
 With `NODE_ENV=production` the forum sets secure cookies, so it must be reachable via HTTPS.

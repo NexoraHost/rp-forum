@@ -1,11 +1,12 @@
 {
   "name": "rp-forum",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Selbst gehostetes Forum für Roleplay-Communities: Forum, Spieler-Meldungen, Akten, Fahrzeuge, Bewerbungen, Server-Status und mehr.",
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
-    "test": "node scripts/smoke-test.js"
+    "test": "node scripts/smoke-test.js",
+    "setup": "node scripts/setup.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
