@@ -1,0 +1,21 @@
+<% (nodes || []).forEach(function(node) {
+  const p = node.page;
+  const hasChildren = node.children && node.children.length > 0;
+  const groupClass = 'docs-nav-group' + (node.isOpen ? ' is-open' : '') + (node.isActiveBranch ? ' has-active' : '');
+%>
+  <% if (hasChildren) { %>
+    <div class="<%= groupClass %>">
+      <button type="button" class="docs-nav-parent" aria-expanded="<%= node.isOpen ? 'true' : 'false' %>">
+        <span><%= p.title %></span>
+      </button>
+      <div class="docs-nav-submenu">
+        <a href="<%= basePath %>/<%= p.slug %>" class="docs-nav-link<%= node.isActive ? ' is-active' : '' %>">Übersicht: <%= p.title %></a>
+        <%- include('docs-nav-nodes', { nodes: node.children, basePath: basePath, depth: ((typeof depth === 'number' ? depth : 0) + 1) }) %>
+      </div>
+    </div>
+  <% } else { %>
+    <a href="<%= basePath %>/<%= p.slug %>"
+       class="docs-nav-link<%= node.isActive ? ' is-active' : '' %> depth-<%= typeof depth === 'number' ? depth : 0 %>"
+       <%= node.isActive ? 'aria-current="page"' : '' %>><%= p.title %></a>
+  <% } %>
+<% }); %>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bewerbungen - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %> <%= project.background_variant ? 'bg-' + project.background_variant : '' %>" style="<% if (project.text_color) { %>--text: <%= project.text_color %>;<% } %><% if (project.accent_color) { %>--accent: <%= project.accent_color %>;<% } %>">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1>Server-Bewerbung</h1>
+        <p>Bewirb dich für <strong><%= project.name %></strong> — deine Bewerbung wird vom Team geprüft.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= homePath %>" class="button gray">Zurück</a>
+      <% if (currentUser) { %>
+        <% if (!hasOpenApplication) { %>
+          <a href="<%= basePath %>/neu" class="button">Jetzt bewerben</a>
+        <% } %>
+        <% if (ownedProjects.length) { %><%- include('partials/project-admin-link') %><% } %>
+        <form action="/logout" method="post" style="display:inline;">
+          <%- include('partials/csrf-field') %>
+          <button type="submit" class="button gray">Logout</button>
+        </form>
+      <% } else { %>
+        <a href="<%= loginUrl %>" class="button">Anmelden zum Bewerben</a>
+      <% } %>
+    </div>
+  </header>
+
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: 'applications' }) %>
+
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+
+  <div class="card admin-card">
+    <h2>So funktioniert es</h2>
+    <ol class="feature-list">
+      <li>Forum-Account anlegen oder einloggen</li>
+      <li>Bewerbungsformular ausfüllen (IC-Name, Discord, Motivation …)</li>
+      <li>Das Team prüft deine Bewerbung und meldet sich bei dir</li>
+    </ol>
+
+    <% if (ownApplication) { %>
+      <div style="margin-top:20px;padding:16px;border-radius:10px;background:rgba(0,0,0,0.04);">
+        <h3>Deine letzte Bewerbung</h3>
+        <p class="thread-meta">
+          <strong>Status:</strong>
+          <span class="status-badge <%= ownApplication.status === 'accepted' ? 'active' : (ownApplication.status === 'rejected' ? 'disabled' : '') %>">
+            <%= statusLabels[ownApplication.status] || ownApplication.status %>
+          </span>
+          · eingereicht am <%= new Date(ownApplication.created_at).toLocaleDateString('de-DE') %>
+        </p>
+        <p><strong>IC-Name:</strong> <%= ownApplication.ic_name %> · <strong>Discord:</strong> <%= ownApplication.discord %></p>
+        <p><strong>Art:</strong> <%= typeLabels[ownApplication.application_type] || ownApplication.application_type %></p>
+        <% if (ownApplication.admin_note) { %>
+          <p class="thread-meta"><em>Hinweis vom Team: <%= ownApplication.admin_note %></em></p>
+        <% } %>
+        <% if (!hasOpenApplication && ownApplication.status === 'rejected') { %>
+          <a href="<%= basePath %>/neu" class="button" style="margin-top:12px;">Neue Bewerbung einreichen</a>
+        <% } %>
+      </div>
+    <% } else if (currentUser) { %>
+      <div class="project-actions" style="margin-top:16px;">
+        <a href="<%= basePath %>/neu" class="button">Bewerbung starten</a>
+      </div>
+    <% } else { %>
+      <p class="thread-meta" style="margin-top:12px;">Du musst angemeldet sein, um dich zu bewerben.</p>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,9 @@
+node_modules
+data
+uploads/*
+!uploads/.gitkeep
+.env
+.env.*
+!.env.example
+.git
+*.log

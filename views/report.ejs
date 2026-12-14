@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spieler melden - RP Forum</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<body>
+<div class="wrapper">
+  <% const isCustomDomain = typeof customDomainProject !== 'undefined' && customDomainProject; %>
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1>Spieler melden<%= project ? ' - ' + project.name : '' %></h1>
+        <p class="thread-meta">Melde Probleme oder Regelverstöße direkt mit optionalen Bildern oder Videos.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= isCustomDomain ? '/' : (project ? '/forum/' + project.slug : '/forum') %>" class="button gray">Zurück</a>
+      <% if (currentUser) { %>
+        <span class="button gray"><strong><%= currentUser.name %></strong></span>
+        <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+<button type="submit" class="button gray">Logout</button>
+        </form>
+      <% } %>
+    </div>
+  </header>
+
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: 'report' }) %>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+  <div class="report-card">
+    <form action="<%= isCustomDomain ? '/report' : '/forum/' + project.slug + '/report' %>" method="post" enctype="multipart/form-data">
+      <%- include('partials/csrf-field') %>
+      <label for="player_name">Spielername</label>
+      <input id="player_name" name="player_name" type="text" required>
+      <label for="reason">Meldungsgrund</label>
+      <textarea id="reason" name="reason" required></textarea>
+      <label for="attachments">Bilder/Videos hochladen</label>
+      <p class="thread-meta">Videos max. <%= reportVideoMaxSizeMB || 100 %> MB, Bilder max. 10 MB.</p>
+      <input id="attachments" name="attachments" type="file" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm" multiple>
+      <div id="attachment-error" class="alert warning" style="display:none; margin-top:8px;"></div>
+      <button type="submit" class="button">Meldung absenden</button>
+    </form>
+  </div>
+</div>
+<script>
+  (function() {
+    const attachmentsInput = document.getElementById('attachments');
+    const attachmentError = document.getElementById('attachment-error');
+    const maxVideoSizeMB = Number('<%= reportVideoMaxSizeMB || 100 %>');
+    const maxImageSizeMB = 10;
+    attachmentsInput.addEventListener('change', () => {
+      const problems = [];
+      Array.from(attachmentsInput.files).forEach(file => {
+        if (file.type && file.type.startsWith('video/') && file.size > maxVideoSizeMB * 1024 * 1024) {
+          problems.push(`${file.name || 'Video'} (max. ${maxVideoSizeMB} MB)`);
+        }
+        if (file.type && file.type.startsWith('image/') && file.size > maxImageSizeMB * 1024 * 1024) {
+          problems.push(`${file.name || 'Bild'} (max. ${maxImageSizeMB} MB)`);
+        }
+      });
+      if (problems.length > 0) {
+        attachmentError.textContent = `Diese Dateien sind zu groß: ${problems.join(', ')}.`;
+        attachmentError.style.display = 'block';
+        attachmentsInput.value = '';
+      } else {
+        attachmentError.style.display = 'none';
+      }
+    });
+  })();
+</script>
+</body>
+</html>

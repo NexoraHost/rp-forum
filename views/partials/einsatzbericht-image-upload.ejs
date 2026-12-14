@@ -1,0 +1,136 @@
+<% const existingAttachments = typeof reportAttachments !== 'undefined' ? reportAttachments : []; %>
+<% const maxFiles = typeof maxAttachments !== 'undefined' ? maxAttachments : 6; %>
+<% const remainingSlots = Math.max(0, maxFiles - existingAttachments.length); %>
+
+<div class="einsatz-image-upload">
+  <h3 class="einsatz-image-upload-title">Einsatzbilder</h3>
+  <p class="thread-meta">Optional: Fotos vom Einsatzort, Fahrzeugen oder Lage — max. <%= maxFiles %> Bilder, je 10 MB (JPG, PNG, GIF, WebP).</p>
+
+  <% if (existingAttachments.length) { %>
+    <label>Vorhandene Bilder</label>
+    <div class="attachment-preview report-attachments einsatz-existing-attachments">
+      <% existingAttachments.forEach(function(attachment, index) { %>
+        <div class="report-media-item attachment-item">
+          <img class="report-media-compact" src="<%= attachment %>" alt="Einsatzbild <%= index + 1 %>">
+          <label class="attachment-remove">
+            <input type="checkbox" name="remove_attachments" value="<%= attachment %>">
+            Beim Speichern entfernen
+          </label>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <% if (remainingSlots > 0) { %>
+    <label for="attachments">Neue Bilder hinzufügen</label>
+    <div class="einsatz-upload-zone" id="einsatz-upload-zone">
+      <p class="einsatz-upload-zone-text">Bilder hier ablegen oder über „Dateien wählen“ auswählen.</p>
+      <p class="thread-meta">Noch <%= remainingSlots %> von <%= maxFiles %> möglich.</p>
+      <input id="attachments" name="attachments" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple>
+    </div>
+    <div id="einsatz-attachment-error" class="alert warning" style="display:none; margin-top:8px;"></div>
+    <div id="einsatz-attachment-preview" class="attachment-preview report-attachments" style="display:none; margin-top:12px;"></div>
+  <% } else { %>
+    <p class="thread-meta">Maximale Anzahl an Bildern erreicht. Entferne zuerst ein vorhandenes Bild, um neue hochzuladen.</p>
+  <% } %>
+</div>
+
+<script>
+  (function () {
+    const attachmentsInput = document.getElementById('attachments');
+    const uploadZone = document.getElementById('einsatz-upload-zone');
+    const preview = document.getElementById('einsatz-attachment-preview');
+    const errorBox = document.getElementById('einsatz-attachment-error');
+    if (!attachmentsInput || !preview) return;
+
+    const maxFiles = Number('<%= remainingSlots %>') || 0;
+    const maxImageSizeMB = 10;
+
+    const showError = message => {
+      if (!errorBox) return;
+      errorBox.textContent = message;
+      errorBox.style.display = message ? 'block' : 'none';
+    };
+
+    const renderPreview = () => {
+      preview.innerHTML = '';
+      const files = Array.from(attachmentsInput.files || []);
+      if (!files.length) {
+        preview.style.display = 'none';
+        showError('');
+        return;
+      }
+
+      files.forEach((file, index) => {
+        const item = document.createElement('div');
+        item.className = 'report-media-item';
+        const img = document.createElement('img');
+        img.className = 'report-media-compact';
+        img.alt = file.name || `Neues Bild ${index + 1}`;
+        img.src = URL.createObjectURL(file);
+        item.appendChild(img);
+        const caption = document.createElement('span');
+        caption.className = 'thread-meta';
+        caption.textContent = file.name;
+        item.appendChild(caption);
+        preview.appendChild(item);
+      });
+      preview.style.display = 'grid';
+    };
+
+    const validateFiles = () => {
+      const files = Array.from(attachmentsInput.files || []);
+      if (files.length > maxFiles) {
+        showError(`Maximal ${maxFiles} neue Bilder auf einmal.`);
+        attachmentsInput.value = '';
+        renderPreview();
+        return false;
+      }
+      const problems = [];
+      files.forEach(file => {
+        if (file.size > maxImageSizeMB * 1024 * 1024) {
+          problems.push(`${file.name || 'Bild'} (max. ${maxImageSizeMB} MB)`);
+        }
+      });
+      if (problems.length) {
+        showError(`Diese Dateien sind zu groß: ${problems.join(', ')}.`);
+        attachmentsInput.value = '';
+        renderPreview();
+        return false;
+      }
+      showError('');
+      return true;
+    };
+
+    attachmentsInput.addEventListener('change', () => {
+      if (validateFiles()) renderPreview();
+    });
+
+    if (uploadZone) {
+      ['dragenter', 'dragover'].forEach(eventName => {
+        uploadZone.addEventListener(eventName, event => {
+          event.preventDefault();
+          uploadZone.classList.add('is-dragover');
+        });
+      });
+      ['dragleave', 'drop'].forEach(eventName => {
+        uploadZone.addEventListener(eventName, event => {
+          event.preventDefault();
+          uploadZone.classList.remove('is-dragover');
+        });
+      });
+      uploadZone.addEventListener('drop', event => {
+        const files = event.dataTransfer && event.dataTransfer.files;
+        if (!files || !files.length) return;
+        const transfer = new DataTransfer();
+        Array.from(files).forEach(file => transfer.items.add(file));
+        attachmentsInput.files = transfer.files;
+        attachmentsInput.dispatchEvent(new Event('change'));
+      });
+      uploadZone.addEventListener('click', event => {
+        if (event.target === attachmentsInput) return;
+        attachmentsInput.click();
+      });
+    }
+  })();
+</script>

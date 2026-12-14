@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Server-Status - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+  <style>
+    .status-page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .status-page-header h1 {
+      margin: 0;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .status-pill.operational { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .status-pill.degraded { background: rgba(234, 179, 8, 0.18); color: #fde047; }
+    .status-pill.outage { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .status-pill.nodata { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
+
+    .monitor-card {
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 22px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.08);
+    }
+    .monitor-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .monitor-server-name {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin: 0 0 6px;
+    }
+    .monitor-protocol {
+      color: var(--muted, #94a3b8);
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .monitor-meta {
+      color: var(--muted, #94a3b8);
+      font-size: 0.95rem;
+      margin: 0 0 18px;
+    }
+    .availability-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .availability-row strong {
+      color: #86efac;
+      font-size: 1.1rem;
+    }
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(90, minmax(0, 1fr));
+      gap: 2px;
+      align-items: end;
+      min-height: 56px;
+      margin-bottom: 10px;
+    }
+    .timeline-bar {
+      height: 42px;
+      border-radius: 2px;
+      background: rgba(100, 116, 139, 0.35);
+    }
+    .timeline-bar.operational { background: #22c55e; }
+    .timeline-bar.degraded { background: #eab308; }
+    .timeline-bar.outage { background: #ef4444; }
+    .timeline-bar.nodata { background: rgba(100, 116, 139, 0.35); }
+    .timeline-range {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted, #94a3b8);
+      font-size: 0.85rem;
+      margin-bottom: 18px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      color: var(--muted, #94a3b8);
+      font-size: 0.9rem;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .legend-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    .legend-swatch.operational { background: #22c55e; }
+    .legend-swatch.degraded { background: #eab308; }
+    .legend-swatch.outage { background: #ef4444; }
+    .legend-swatch.nodata { background: rgba(100, 116, 139, 0.55); }
+    .player-count-box {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      color: var(--text, #e2e8f0);
+    }
+    @media (max-width: 760px) {
+      .timeline { grid-template-columns: repeat(45, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %> <%= project.background_variant ? 'bg-' + project.background_variant : '' %>" style="<% if (project.text_color) { %>--text: <%= project.text_color %>;<% } %><% if (project.accent_color) { %>--accent: <%= project.accent_color %>;<% } %>">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1>Gameserver</h1>
+        <p>Live-Monitoring für <strong><%= project.name %></strong></p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= homePath %>" class="button gray">Zurück</a>
+      <% if (currentUser) { %>
+        <%- include('partials/project-admin-link') %>
+        <form action="/logout" method="post" style="display:inline;">
+          <%- include('partials/csrf-field') %>
+          <button type="submit" class="button gray">Logout</button>
+        </form>
+      <% } else { %>
+        <a href="<%= isCustomDomain ? '/login' : '/forum/' + project.slug + '/login' %>" class="button gray">Login</a>
+      <% } %>
+    </div>
+  </header>
+
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: 'server-status' }) %>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <% const currentStatus = dashboard.currentStatus || 'nodata'; %>
+  <% const currentLabel = dashboard.currentStatusLabel || statusLabels.nodata; %>
+
+  <div class="status-page-header">
+    <h1>Gameserver</h1>
+    <span class="status-pill <%= currentStatus %>"><%= currentLabel %></span>
+  </div>
+
+  <section class="monitor-card">
+    <div class="monitor-card-top">
+      <div>
+        <p class="monitor-server-name"><%= dashboard.serverName %></p>
+        <div class="monitor-protocol"><%= gameTypeLabels[project.game_server_type] || dashboard.protocolLabel %></div>
+      </div>
+      <span class="status-pill <%= currentStatus %>"><%= currentLabel %></span>
+    </div>
+
+    <p class="monitor-meta">
+      Letzte Prüfung:
+      <% if (dashboard.lastCheckAt) { %>
+        <%= new Date(dashboard.lastCheckAt).toLocaleString('de-DE', { timeZoneName: 'short' }) %>
+        <% if (dashboard.lastPingMs) { %> · <%= dashboard.lastPingMs %> ms<% } %>
+      <% } else { %>
+        Noch keine Prüfung
+      <% } %>
+    </p>
+
+    <div class="availability-row">
+      <span>Verfügbarkeit — letzte <%= dashboard.historyDays %> Tage</span>
+      <strong><%= dashboard.uptimePercent !== null ? dashboard.uptimePercent.toFixed(2).replace('.', ',') + '%' : '—' %></strong>
+    </div>
+
+    <div class="timeline" aria-label="Verfügbarkeit der letzten 90 Tage">
+      <% (dashboard.timeline || []).forEach(function(day) { %>
+        <div class="timeline-bar <%= day.state %>" title="<%= day.day %>"></div>
+      <% }); %>
+    </div>
+
+    <% if (dashboard.timeline && dashboard.timeline.length) { %>
+      <% const firstDay = dashboard.timeline[0].day.split('-'); %>
+      <% const lastDay = dashboard.timeline[dashboard.timeline.length - 1].day.split('-'); %>
+      <div class="timeline-range">
+        <span><%= Number(firstDay[2]) %>. <%= ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][Number(firstDay[1]) - 1] %></span>
+        <span><%= Number(lastDay[2]) %>. <%= ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][Number(lastDay[1]) - 1] %></span>
+      </div>
+    <% } %>
+
+    <div class="legend">
+      <span class="legend-item"><span class="legend-swatch operational"></span> Betriebsbereit</span>
+      <span class="legend-item"><span class="legend-swatch degraded"></span> Eingeschränkt</span>
+      <span class="legend-item"><span class="legend-swatch outage"></span> Ausfall</span>
+      <span class="legend-item"><span class="legend-swatch nodata"></span> Keine Daten</span>
+    </div>
+
+    <% if (dashboard.maxPlayers !== null && dashboard.maxPlayers !== undefined) { %>
+      <div class="player-count-box">
+        <strong><%= dashboard.players %> / <%= dashboard.maxPlayers %></strong> Spieler online
+      </div>
+    <% } else if (dashboard.players > 0) { %>
+      <div class="player-count-box">
+        <strong><%= dashboard.players %></strong> Spieler online
+      </div>
+    <% } %>
+  </section>
+</div>
+</body>
+</html>

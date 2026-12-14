@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= report.title %> - Einsatzbericht</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %> <%= project.background_variant ? 'bg-' + project.background_variant : '' %>" style="<% if (project.text_color) { %>--text: <%= project.text_color %>;<% } %><% if (project.accent_color) { %>--accent: <%= project.accent_color %>;<% } %>">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1><%= report.title %></h1>
+        <p class="thread-meta">
+          <span class="status-badge active"><%= serviceLabels[report.service_type] || report.service_type %></span>
+          <% if (report.location) { %> · <%= report.location %><% } %>
+          <% if (report.incident_at) { %> · <%= report.incident_at %><% } %>
+        </p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= basePath %>" class="button gray">Alle Berichte</a>
+      <% if (canEdit) { %>
+        <a href="<%= basePath %>/<%= report.id %>/bearbeiten" class="button">Bearbeiten</a>
+      <% } %>
+    </div>
+  </header>
+
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: 'einsatzberichte' }) %>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <div class="card admin-card">
+    <% if (report.status !== 'published') { %>
+      <div class="alert warning">Dieser Bericht ist noch nicht öffentlich (Status: <%= report.status %>).</div>
+    <% } %>
+    <% if (report.summary) { %>
+      <p class="project-meta"><strong>Kurzüberblick:</strong> <%= report.summary %></p>
+    <% } %>
+    <div class="report-body"><%- formatPlainText(report.body) %></div>
+    <% if (typeof reportAttachments !== 'undefined' && reportAttachments.length) { %>
+      <h3 style="margin-top: 24px; margin-bottom: 8px; font-size: 1rem;">Einsatzbilder</h3>
+      <%- include('partials/report-attachments', { attachments: reportAttachments }) %>
+    <% } %>
+    <p class="thread-meta" style="margin-top: 20px;">
+      Verfasst von <strong><%= authorName %></strong>
+      <% if (report.published_at) { %> · Veröffentlicht am <%= report.published_at %><% } %>
+    </p>
+    <% if (canEdit) { %>
+      <form action="<%= basePath %>/<%= report.id %>/loeschen" method="post" style="margin-top: 16px;" onsubmit="return confirm('Einsatzbericht wirklich löschen?');">
+        <%- include('partials/csrf-field') %>
+        <button type="submit" class="button red">Bericht löschen</button>
+      </form>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

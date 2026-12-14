@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Akten - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body>
+<div class="wrapper admin-wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <h1>Akten / Strafen</h1>
+      <p><%= project.name %></p>
+    </div>
+    <div class="top-nav">
+      <a href="/admin/project/<%= project.slug %>/akten/pdf-vorlage" class="button gray">PDF-Vorlage</a>
+      <a href="/admin/project/<%= project.slug %>/akten/katalog" class="button gray">Bußgeldkatalog</a>
+      <a href="/admin/project/<%= project.slug %>/settings" class="button gray">Einstellungen</a>
+    </div>
+  </header>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'akten', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+
+  <div class="card admin-card">
+    <form method="get" action="/admin/project/<%= project.slug %>/akten" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:16px;">
+      <div style="flex:1;min-width:180px;">
+        <label for="akten-q">Suche</label>
+        <input id="akten-q" type="search" name="q" value="<%= searchQuery || '' %>" placeholder="IC-Name, Account, E-Mail…">
+      </div>
+      <div>
+        <label for="akten-status">Status</label>
+        <select id="akten-status" name="status">
+          <option value="active" <%= statusFilter === 'active' ? 'selected' : '' %>>Aktiv</option>
+          <option value="archived" <%= statusFilter === 'archived' ? 'selected' : '' %>>Archiviert</option>
+        </select>
+      </div>
+      <button type="submit" class="button">Filtern</button>
+    </form>
+
+    <% if (!akten || akten.length === 0) { %>
+      <p>Keine Akten gefunden. Sobald Accounts im Forum landen und das Modul aktiv ist, entstehen Akten automatisch.</p>
+    <% } else { %>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>IC-Name</th>
+              <th>Geburtsdatum</th>
+              <th>Account</th>
+              <th>Mitglied</th>
+              <th>Einträge</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% akten.forEach(function(item) { %>
+              <tr>
+                <td><strong><%= item.ic_name || '—' %></strong></td>
+                <td><%= item.ic_birthdate_display ? formatIcBirthdateDisplay(item.ic_birthdate_display) : '—' %></td>
+                <td>
+                  <%= item.account_name || '—' %>
+                  <div class="thread-meta"><%= item.account_email || '' %></div>
+                </td>
+                <td><%= item.member_status === 'confirmed' ? 'Bestätigt' : (item.member_status === 'pending' ? 'Ausstehend' : '—') %></td>
+                <td><%= item.active_entry_count || 0 %> aktiv / <%= item.entry_count || 0 %></td>
+                <td><%= statusLabels[item.status] || item.status %></td>
+                <td><a class="button gray" href="/admin/project/<%= project.slug %>/akten/<%= item.id %>">Öffnen</a></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

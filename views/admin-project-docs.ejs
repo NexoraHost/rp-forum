@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dokumentation - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <style>
+    .admin-docs-intro { margin-bottom: 20px; padding: 16px 18px; border-radius: 16px; border: 1px solid rgba(148,163,184,0.16); background: rgba(255,255,255,0.03); }
+    .admin-docs-sort-panel { margin-bottom: 28px; }
+    .admin-docs-sort-header { margin-bottom: 16px; }
+    .admin-docs-sort-header h2 { margin: 0 0 6px; }
+    .admin-docs-sort-group { margin-bottom: 22px; }
+    .admin-docs-sort-group-title {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .docs-order-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+    }
+    .docs-sort-item .category-card-content {
+      width: 100%;
+    }
+    .docs-position-field {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .docs-position-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .docs-position-input {
+      width: 52px;
+      padding: 8px 6px;
+      text-align: center;
+      font-weight: 700;
+      border-radius: 10px;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      background: rgba(168, 85, 247, 0.1);
+      color: var(--text);
+      cursor: default;
+    }
+    .docs-sort-item-body {
+      flex: 1;
+      min-width: 0;
+      display: grid;
+      gap: 4px;
+    }
+    .docs-sort-item-body strong {
+      display: block;
+    }
+  </style>
+</head>
+<body
+  data-docs-project-slug="<%= project.slug %>"
+  data-docs-csrf="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+<div class="wrapper admin-wrapper">
+  <header class="site-header">
+    <div class="site-brand"><h1>Dokumentation</h1><p>Seiten sortieren per Drag &amp; Drop — Reihenfolge-Nummern aktualisieren sich automatisch.</p></div>
+    <div class="top-nav">
+      <a href="<%= project.custom_domain ? 'https://' + project.custom_domain + '/docs' : '/forum/' + project.slug + '/docs' %>" class="button gray" target="_blank" rel="noreferrer">Öffentliche Seite</a>
+      <a href="/admin/project/<%= project.slug %>/docs/neu" class="button">Neue Seite</a>
+    </div>
+  </header>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'docs', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+
+  <div class="admin-docs-intro thread-meta">
+    <strong>So sortierst du:</strong> Ziehe eine Seite am Griff <strong>☰</strong>. Die Spalte <strong>Nr.</strong> zählt von 0 aufwärts neu und wird sofort in der Datenbank gespeichert. Die Kategorie (übergeordnete Seite) legst du beim Bearbeiten fest.
+  </div>
+
+  <div class="card admin-card">
+    <% if (!pages || pages.length === 0) { %>
+      <p>Noch keine Seiten. <a href="/admin/project/<%= project.slug %>/docs/neu">Erste Kategorie anlegen</a>.</p>
+    <% } else { %>
+      <%- include('partials/admin-docs-sort', { docSortGroups: docSortGroups, project: project }) %>
+
+      <h2 style="margin-top:28px;">Alle Seiten</h2>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Nr.</th><th>Titel</th><th>Slug</th><th>Übergeordnet</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            <% const byId = {}; pages.forEach(function(p) { byId[p.id] = p; }); %>
+            <% pages.forEach(function(p) { %>
+              <tr>
+                <td><strong><%= p.position != null ? p.position : 0 %></strong></td>
+                <td><%= p.title %></td>
+                <td><code><%= p.slug %></code></td>
+                <td><%= p.parent_id && byId[p.parent_id] ? byId[p.parent_id].title : '— Hauptkategorie —' %></td>
+                <td><%= p.published ? 'Veröffentlicht' : 'Entwurf' %></td>
+                <td>
+                  <a class="button gray" href="/admin/project/<%= project.slug %>/docs/<%= p.id %>/bearbeiten">Bearbeiten</a>
+                  <form action="/admin/project/<%= project.slug %>/docs/<%= p.id %>/delete" method="post" style="display:inline;" onsubmit="return confirm('Seite löschen?');">
+                    <%- include('partials/csrf-field') %>
+                    <button type="submit" class="button gray">Löschen</button>
+                  </form>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+<script src="/js/admin-docs-sort.js?v=1" defer></script>
+</body>
+</html>

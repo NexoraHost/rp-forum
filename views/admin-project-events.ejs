@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Events verwalten - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %>">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand"><div><h1>Event-Kalender</h1><p>Termine anlegen und Anmeldungen einsehen.</p></div></div>
+    <div class="top-nav">
+      <a href="/admin/project/<%= project.slug %>" class="button gray">Zurück</a>
+      <a href="<%= publicPath %>" class="button gray" target="_blank" rel="noreferrer">Öffentliche Seite</a>
+    </div>
+  </header>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'events', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+
+  <div class="card admin-card">
+    <h2>Neues Event</h2>
+    <form action="/admin/project/<%= project.slug %>/events" method="post">
+      <%- include('partials/csrf-field') %>
+      <label for="title">Titel</label>
+      <input id="title" name="title" type="text" required maxlength="160">
+      <label for="description">Beschreibung</label>
+      <textarea id="description" name="description" rows="4" maxlength="4000"></textarea>
+      <label for="location">Ort / Channel</label>
+      <input id="location" name="location" type="text" maxlength="160" placeholder="z. B. Stadtplatz, Discord Voice">
+      <label for="starts_at">Start</label>
+      <input id="starts_at" name="starts_at" type="datetime-local" required>
+      <label for="ends_at">Ende (optional)</label>
+      <input id="ends_at" name="ends_at" type="datetime-local">
+      <label for="capacity">Max. Teilnehmer (optional)</label>
+      <input id="capacity" name="capacity" type="number" min="1" max="5000" placeholder="Leer = unbegrenzt">
+      <button type="submit" class="button" style="margin-top:12px;">Event erstellen</button>
+    </form>
+  </div>
+
+  <div class="card admin-card">
+    <h2>Alle Events</h2>
+    <% if (!events || !events.length) { %>
+      <p>Noch keine Events.</p>
+    <% } else { %>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Event</th><th>Start</th><th>Anmeldungen</th><th>Status</th><th>Aktionen</th></tr></thead>
+          <tbody>
+            <% events.forEach(ev => { %>
+              <tr>
+                <td><strong><%= ev.title %></strong><% if (ev.location) { %><br><span class="thread-meta"><%= ev.location %></span><% } %></td>
+                <td><%= formatEventDateLabel(ev.starts_at) %></td>
+                <td><%= ev.going_count || 0 %><% if (ev.capacity) { %>/<%= ev.capacity %><% } %></td>
+                <td><span class="status-badge <%= ev.status === 'scheduled' ? 'active' : 'disabled' %>"><%= ev.status %></span></td>
+                <td style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <a class="button gray small" href="/admin/project/<%= project.slug %>/events/<%= ev.id %>/rsvps">Teilnehmer</a>
+                  <form action="/admin/project/<%= project.slug %>/events/<%= ev.id %>/status" method="post" style="margin:0;">
+                    <%- include('partials/csrf-field') %>
+                    <select name="status">
+                      <option value="scheduled" <%= ev.status === 'scheduled' ? 'selected' : '' %>>Geplant</option>
+                      <option value="completed" <%= ev.status === 'completed' ? 'selected' : '' %>>Beendet</option>
+                      <option value="cancelled" <%= ev.status === 'cancelled' ? 'selected' : '' %>>Abgesagt</option>
+                    </select>
+                    <button type="submit" class="button gray small">OK</button>
+                  </form>
+                  <form action="/admin/project/<%= project.slug %>/events/<%= ev.id %>/delete" method="post" style="margin:0;" onsubmit="return confirm('Event wirklich löschen?');">
+                    <%- include('partials/csrf-field') %>
+                    <button type="submit" class="button danger small">Löschen</button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

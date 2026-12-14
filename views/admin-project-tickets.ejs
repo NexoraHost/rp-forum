@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= project.name %> - Support Tickets</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <style>
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 500;
+      color: var(--text, #111827);
+    }
+    .form-group textarea,
+    .form-group input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text, #111827);
+    }
+    .form-group textarea {
+      resize: vertical;
+      min-height: 120px;
+    }
+    .tickets-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+    }
+    .tickets-table thead {
+      background: rgba(0, 0, 0, 0.03);
+      border-bottom: 2px solid rgba(0, 0, 0, 0.1);
+    }
+    .tickets-table th {
+      padding: 12px;
+      text-align: left;
+      font-weight: 600;
+      color: var(--text, #111827);
+    }
+    .tickets-table td {
+      padding: 12px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    }
+    .tickets-table tr:hover {
+      background: rgba(0, 0, 0, 0.02);
+    }
+    .ticket-status {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .ticket-status.open {
+      background: rgba(34, 197, 94, 0.1);
+      color: #15803d;
+    }
+    .ticket-status.closed {
+      background: rgba(107, 114, 128, 0.1);
+      color: #4b5563;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted, #6B7280);
+    }
+    .status-badge {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.05);
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1>🎫 Support Tickets - <%= project.name %></h1>
+        <p>Schreibe Support Tickets an den Inhaber</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= isOwner ? '/admin/project/' + project.slug : '/admin' %>" class="button gray">Zurück</a>
+      <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+<button type="submit" class="button gray">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <!-- Neues Ticket Formular -->
+  <div class="card">
+    <h2>Neues Ticket erstellen</h2>
+    <p style="color: var(--text-muted, #6B7280); margin-bottom: 16px;">
+      Beschreibe dein Anliegen oder Problem. Der Inhaber wird sich darum kümmern.
+    </p>
+
+    <form action="/admin/project/<%= project.slug %>/tickets/new" method="post">
+      <%- include('partials/csrf-field') %>
+      <div class="form-group">
+        <label for="subject">Betreff</label>
+        <input 
+          id="subject" 
+          name="subject" 
+          type="text" 
+          placeholder="z.B. Kategorien-Anpassung nötig"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="message">Nachricht</label>
+        <textarea 
+          id="message" 
+          name="message" 
+          placeholder="Beschreibe dein Anliegen hier in detail..."
+          required
+        ></textarea>
+      </div>
+
+      <button type="submit" class="button">
+        🚀 Ticket senden
+      </button>
+    </form>
+  </div>
+
+  <!-- Tickets -->
+  <div class="card" style="margin-top: 24px;">
+    <h2>Alle Tickets</h2>
+    
+    <% if (tickets.length === 0) { %>
+      <div class="empty-state">
+        <p>Du hast noch keine Tickets erstellt.</p>
+      </div>
+    <% } else { %>
+      <table class="tickets-table">
+        <thead>
+          <tr>
+            <th style="width: 40%;">Betreff</th>
+            <th style="width: 20%;">Erstellt</th>
+            <th style="width: 15%;">Status</th>
+            <th style="width: 25%;">Aktion</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% tickets.forEach(ticket => { %>
+            <tr>
+              <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                <strong><%= ticket.subject %></strong>
+              </td>
+              <td>
+                <span class="status-badge">
+                  <%= new Date(ticket.created_at).toLocaleDateString('de-DE', { 
+                    day: '2-digit', 
+                    month: '2-digit', 
+                    year: '2-digit' 
+                  }) %>
+                </span>
+              </td>
+              <td>
+                <span class="ticket-status <%= ticket.status %>">
+                  <%= ticket.status === 'open' ? 'Offen' : 'Geschlossen' %>
+                </span>
+              </td>
+              <td>
+                <button 
+                  type="button" 
+                  class="button" 
+                  style="padding: 6px 12px; font-size: 12px;"
+                  onclick="alert('<%= ticket.message.replace(/'/g, "\\'") %>')"
+                >
+                  Vorschau
+                </button>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+  </div>
+
+</div>
+</body>
+</html>

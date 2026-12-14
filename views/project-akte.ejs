@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meine Akte - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %>">
+<div class="wrapper">
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: 'akte' }) %>
+  <header class="site-header">
+    <div class="site-brand">
+      <h1>Meine Akte</h1>
+      <p><%= project.name %></p>
+    </div>
+    <div class="top-nav">
+      <a href="<%= homePath %>" class="button gray">Zum Forum</a>
+    </div>
+  </header>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+
+  <div class="card">
+    <p class="thread-meta">
+      Status: <%= statusLabels[akte.status] || akte.status %>
+      · Account: <%= akte.account_name || '—' %>
+    </p>
+    <h2><%= akte.ic_name || akte.account_name || 'Akte' %></h2>
+    <p class="thread-meta">
+      Geburtsdatum:
+      <strong><%= (akte.ic_birthdate_display || akte.ic_birthdate) ? formatIcBirthdateDisplay(akte.ic_birthdate_display || akte.ic_birthdate) : '—' %></strong>
+    </p>
+    <p class="thread-meta">Nur zur Ansicht. Einträge werden vom zuständigen Team gepflegt.</p>
+
+    <% if (!entries || entries.length === 0) { %>
+      <p style="margin-top:16px;">In deiner Akte stehen noch keine Einträge.</p>
+    <% } else { %>
+      <% entries.forEach(function(entry) { %>
+        <div style="border-top:1px solid var(--border,#333);padding:16px 0;margin-top:8px;">
+          <p class="thread-meta">
+            <span class="status-badge <%= entry.is_active ? 'active' : 'disabled' %>"><%= entry.is_active ? 'Aktiv' : 'Erledigt' %></span>
+            · <%= entryTypeLabels[entry.entry_type] || entry.entry_type %>
+            · <%= new Date(entry.created_at).toLocaleString('de-DE') %>
+          </p>
+          <% if (entry.title) { %><h3 style="margin:4px 0;"><%= entry.title %></h3><% } %>
+          <% if (entry.meta) { %><p><strong>Details:</strong> <%= entry.meta %></p><% } %>
+          <% if (entry.body) { %><p class="preserve-lines"><%- typeof formatPlainText === 'function' ? formatPlainText(entry.body) : entry.body %></p><% } %>
+          <% if (entry.entry_type === 'penalty' && entry.pdf_sent_at) { %>
+            <p class="thread-meta">Zahlungsstatus: <%= typeof formatAktePaymentLabel === 'function' ? formatAktePaymentLabel(entry) : (entry.payment_status || 'offen') %></p>
+            <p style="margin-top:8px;"><a class="button gray small" href="<%= typeof visitorNav !== 'undefined' && visitorNav && visitorNav.bescheideUrl ? visitorNav.bescheideUrl : (homePath === '/' ? '/bescheide' : homePath + '/bescheide') %>/<%= entry.id %>">Bescheid ansehen</a></p>
+          <% } %>
+          <% if (entry.attachmentList && entry.attachmentList.length) { %>
+            <div class="attachment-preview report-attachments" style="margin-top:10px;">
+              <% entry.attachmentList.forEach(function(attachment, index) { %>
+                <a class="report-media-item" href="<%= attachment %>" target="_blank" rel="noreferrer">
+                  <img class="report-media-compact" src="<%= attachment %>" alt="Aktenbild <%= index + 1 %>">
+                </a>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

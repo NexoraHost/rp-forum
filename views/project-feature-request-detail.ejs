@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= request.title %> - Feature Requests - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %> <%= project.background_variant ? 'bg-' + project.background_variant : '' %>" style="<% if (project.text_color) { %>--text: <%= project.text_color %>;<% } %><% if (project.accent_color) { %>--accent: <%= project.accent_color %>;<% } %>">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1><%= request.title %></h1>
+        <p class="thread-meta">
+          Von <strong><%= request.author_name || 'Unbekannt' %></strong>
+          · <%= categoryLabels[request.category] || request.category %>
+          · <%= request.created_at %>
+        </p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= basePath %>" class="button gray">Alle Vorschläge</a>
+      <a href="<%= homePath %>" class="button gray">Zurück</a>
+      <% if (currentUser) { %>
+        <% if (ownedProjects.length) { %><%- include('partials/project-admin-link') %><% } %>
+        <form action="/logout" method="post" style="display:inline;">
+          <%- include('partials/csrf-field') %>
+          <button type="submit" class="button gray">Logout</button>
+        </form>
+      <% } else { %>
+        <a href="<%= loginUrl %>" class="button">Anmelden</a>
+      <% } %>
+    </div>
+  </header>
+
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: 'feature-requests' }) %>
+
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+
+  <div class="card admin-card feature-request-detail">
+    <div class="feature-request-detail-header">
+      <div class="feature-request-vote-box">
+        <strong class="feature-request-vote-count"><%= request.vote_count || 0 %></strong>
+        <span class="thread-meta">Stimmen</span>
+        <% if (currentUser) { %>
+          <form action="<%= basePath %>/<%= request.id %>/vote" method="post">
+            <%- include('partials/csrf-field') %>
+            <button type="submit" class="button <%= userVoted ? 'gray' : '' %>"><%= userVoted ? 'Stimme entfernen' : 'Abstimmen' %></button>
+          </form>
+        <% } else { %>
+          <a href="<%= loginUrl %>" class="button gray">Anmelden zum Abstimmen</a>
+        <% } %>
+      </div>
+      <div class="feature-request-detail-meta">
+        <span class="status-badge <%= request.status === 'done' ? 'active' : (request.status === 'declined' ? 'disabled' : '') %>"><%= statusLabels[request.status] || request.status %></span>
+      </div>
+    </div>
+    <div class="post-body"><%- formatPlainText(request.description) %></div>
+    <% if (request.admin_note) { %>
+      <p class="thread-meta preserve-lines" style="margin-top:16px;"><em>Antwort vom Team: <%- formatPlainText(request.admin_note) %></em></p>
+    <% } %>
+  </div>
+
+  <div class="card admin-card">
+    <h2>Kommentare (<%= comments.length %>)</h2>
+    <% if (comments.length === 0) { %>
+      <p class="thread-meta">Noch keine Kommentare. Sei der Erste und erkläre, warum du diese Idee unterstützt.</p>
+    <% } else { %>
+      <div class="feature-request-comments">
+        <% comments.forEach(comment => { %>
+          <div class="post-card feature-request-comment">
+            <div class="post-card-header">
+              <span><strong><%= comment.author_name || 'Unbekannt' %></strong></span>
+              <span class="post-meta"><%= comment.created_at %></span>
+              <% if (currentUser && (canManage || currentUser.id === comment.user_id)) { %>
+                <form action="<%= basePath %>/<%= request.id %>/comments/<%= comment.id %>/delete" method="post" onsubmit="return confirm('Kommentar wirklich löschen?');">
+                  <%- include('partials/csrf-field') %>
+                  <button type="submit" class="button gray small">Löschen</button>
+                </form>
+              <% } %>
+            </div>
+            <div class="post-body"><%- formatPlainText(comment.content) %></div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+
+  <% if (currentUser) { %>
+    <div class="card form-card">
+      <h2>Kommentar schreiben</h2>
+      <form action="<%= basePath %>/<%= request.id %>/comment" method="post">
+        <%- include('partials/csrf-field') %>
+        <label for="content">Dein Kommentar</label>
+        <textarea id="content" name="content" rows="4" required placeholder="Ergänze die Idee, erkläre deine Stimme oder gib Feedback…"></textarea>
+        <p class="thread-meta">Mit <strong>Enter</strong> startest du eine neue Zeile.</p>
+        <button type="submit" class="button">Kommentar absenden</button>
+      </form>
+    </div>
+  <% } else { %>
+    <div class="card admin-card">
+      <p><a href="<%= loginUrl %>">Melde dich an</a>, um zu kommentieren und abzustimmen.</p>
+    </div>
+  <% } %>
+</div>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<% const attachmentList = Array.isArray(attachments)
+  ? attachments
+  : (typeof attachments === 'string' && attachments ? JSON.parse(attachments) : []); %>
+<% if (attachmentList.length) { %>
+  <div class="attachment-preview report-attachments">
+    <% attachmentList.forEach((attachment, index) => { %>
+      <% const isVideo = /\.(mp4|webm|ogg)$/i.test(attachment); %>
+      <div class="report-media-item">
+        <% if (isVideo) { %>
+          <video class="report-media-compact" controls preload="metadata" playsinline src="<%= attachment %>"></video>
+        <% } else { %>
+          <img class="report-media-compact" src="<%= attachment %>" alt="Anhang <%= index + 1 %>">
+        <% } %>
+        <button type="button" class="button gray report-media-expand" data-media-src="<%= attachment %>" data-media-type="<%= isVideo ? 'video' : 'image' %>">Vergrößern</button>
+      </div>
+    <% }) %>
+  </div>
+  <div id="report-media-lightbox" class="report-media-lightbox" hidden aria-hidden="true">
+    <button type="button" class="report-media-lightbox-close" aria-label="Schließen">×</button>
+    <div class="report-media-lightbox-content"></div>
+  </div>
+  <script>
+    (function () {
+      if (window.__reportMediaLightboxInit) return;
+      window.__reportMediaLightboxInit = true;
+      const lightbox = document.getElementById('report-media-lightbox');
+      if (!lightbox) return;
+      const content = lightbox.querySelector('.report-media-lightbox-content');
+      const closeBtn = lightbox.querySelector('.report-media-lightbox-close');
+
+      const closeLightbox = () => {
+        lightbox.hidden = true;
+        lightbox.setAttribute('aria-hidden', 'true');
+        content.innerHTML = '';
+        document.body.classList.remove('report-media-lightbox-open');
+      };
+
+      document.addEventListener('click', event => {
+        const expandBtn = event.target.closest('.report-media-expand');
+        if (expandBtn) {
+          const src = expandBtn.getAttribute('data-media-src');
+          const type = expandBtn.getAttribute('data-media-type');
+          if (!src) return;
+          content.innerHTML = type === 'video'
+            ? `<video controls autoplay playsinline src="${src}"></video>`
+            : `<img src="${src}" alt="Anhang">`;
+          lightbox.hidden = false;
+          lightbox.setAttribute('aria-hidden', 'false');
+          document.body.classList.add('report-media-lightbox-open');
+          return;
+        }
+        if (event.target === lightbox || event.target === closeBtn) {
+          closeLightbox();
+        }
+      });
+
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !lightbox.hidden) closeLightbox();
+      });
+    })();
+  </script>
+<% } %>

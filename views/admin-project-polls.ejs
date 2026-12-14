@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Umfragen verwalten - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %>">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand"><div><h1>Umfragen</h1><p>Erstelle Abstimmungen und schließe sie nach Bedarf.</p></div></div>
+    <div class="top-nav">
+      <a href="/admin/project/<%= project.slug %>" class="button gray">Zurück</a>
+      <a href="<%= publicPath %>" class="button gray" target="_blank" rel="noreferrer">Öffentliche Seite</a>
+    </div>
+  </header>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'polls', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+
+  <div class="card admin-card">
+    <h2>Neue Umfrage</h2>
+    <form action="/admin/project/<%= project.slug %>/polls" method="post">
+      <%- include('partials/csrf-field') %>
+      <label for="title">Titel</label>
+      <input id="title" name="title" type="text" required maxlength="160" placeholder="z. B. Neue Regel X — Ja/Nein">
+      <label for="description">Beschreibung</label>
+      <textarea id="description" name="description" rows="3" maxlength="2000" placeholder="Optionaler Kontext für die Spieler"></textarea>
+      <label for="poll_options">Antwortoptionen (eine pro Zeile, mind. 2)</label>
+      <textarea id="poll_options" name="poll_options" rows="5" required placeholder="Ja&#10;Nein&#10;Enthaltung"></textarea>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:10px;">
+        <input type="checkbox" name="allow_multiple" value="1"> Mehrfachauswahl erlauben
+      </label>
+      <label for="show_results">Ergebnisse anzeigen</label>
+      <select id="show_results" name="show_results">
+        <option value="after_vote">Nach der eigenen Stimme</option>
+        <option value="always">Immer</option>
+        <option value="never">Nur für Admins / nach Schließen</option>
+      </select>
+      <label for="closes_at">Automatisch schließen (optional)</label>
+      <input id="closes_at" name="closes_at" type="datetime-local">
+      <button type="submit" class="button" style="margin-top:12px;">Umfrage veröffentlichen</button>
+    </form>
+  </div>
+
+  <div class="card admin-card">
+    <h2>Bestehende Umfragen</h2>
+    <% if (!polls || !polls.length) { %>
+      <p>Noch keine Umfragen.</p>
+    <% } else { %>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Titel</th><th>Status</th><th>Stimmen</th><th>Aktionen</th></tr></thead>
+          <tbody>
+            <% polls.forEach(poll => { %>
+              <tr>
+                <td>
+                  <strong><%= poll.title %></strong><br>
+                  <span class="thread-meta"><%= poll.option_count || 0 %> Optionen · <%= poll.author_name || '—' %></span>
+                </td>
+                <td><span class="status-badge <%= poll.status === 'open' ? 'active' : 'disabled' %>"><%= poll.status === 'open' ? 'Offen' : 'Geschlossen' %></span></td>
+                <td><%= poll.vote_count || 0 %></td>
+                <td style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <a class="button gray small" href="<%= publicPath %>/<%= poll.id %>" target="_blank" rel="noreferrer">Ansehen</a>
+                  <form action="/admin/project/<%= project.slug %>/polls/<%= poll.id %>/status" method="post" style="margin:0;">
+                    <%- include('partials/csrf-field') %>
+                    <input type="hidden" name="status" value="<%= poll.status === 'open' ? 'closed' : 'open' %>">
+                    <button type="submit" class="button gray small"><%= poll.status === 'open' ? 'Schließen' : 'Öffnen' %></button>
+                  </form>
+                  <form action="/admin/project/<%= project.slug %>/polls/<%= poll.id %>/delete" method="post" style="margin:0;" onsubmit="return confirm('Umfrage wirklich löschen?');">
+                    <%- include('partials/csrf-field') %>
+                    <button type="submit" class="button danger small">Löschen</button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<%#
+  Locals:
+  - existingAttachments (array of /uploads/… URLs)
+  - maxAttachments (number)
+  - inputId (optional unique id for file input)
+%>
+<%
+  const existing = typeof existingAttachments !== 'undefined' && Array.isArray(existingAttachments) ? existingAttachments : [];
+  const maxFiles = typeof maxAttachments !== 'undefined' ? Number(maxAttachments) : 4;
+  const remainingSlots = Math.max(0, maxFiles - existing.length);
+  const fileInputId = typeof inputId !== 'undefined' && inputId ? inputId : 'akte-attachments';
+%>
+<div class="akte-image-upload" style="margin-top:4px;">
+  <label>Bilder (optional)</label>
+  <p class="thread-meta">Max. <%= maxFiles %> Bilder, je 10 MB (JPG, PNG, GIF, WebP) — z. B. Beweisfotos, Kennzeichen, Ausweis.</p>
+
+  <% if (existing.length) { %>
+    <div class="attachment-preview report-attachments" style="margin:8px 0;">
+      <% existing.forEach(function(attachment, index) { %>
+        <div class="report-media-item attachment-item">
+          <a href="<%= attachment %>" target="_blank" rel="noreferrer">
+            <img class="report-media-compact" src="<%= attachment %>" alt="Aktenbild <%= index + 1 %>">
+          </a>
+          <label class="attachment-remove">
+            <input type="checkbox" name="remove_attachments" value="<%= attachment %>">
+            Beim Speichern entfernen
+          </label>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <% if (remainingSlots > 0) { %>
+    <input id="<%= fileInputId %>" name="attachments" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple>
+    <p class="thread-meta">Noch <%= remainingSlots %> von <%= maxFiles %> möglich.</p>
+  <% } else { %>
+    <p class="thread-meta">Maximale Anzahl erreicht — entferne zuerst ein Bild, um neue hochzuladen.</p>
+  <% } %>
+</div>

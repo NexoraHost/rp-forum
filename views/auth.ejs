@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= mode === 'login' ? 'Login' : 'Registrieren' %> - RP Forum</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<% if (typeof project !== 'undefined' && project) { %>
+<%- include('partials/project-body-attrs') %>
+<% } else { %>
+<body>
+<% } %>
+<div class="wrapper">
+  <div class="header">
+    <div>
+      <h1><%= mode === 'login' ? 'Login' : 'Registrieren' %></h1>
+      <p class="thread-meta">Erstelle einen Account oder melde dich an, um im Forum zu schreiben.</p>
+    </div>
+    <div class="nav-bar">
+      <a href="/" class="button gray">Zurück</a>
+    </div>
+  </div>
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+  <div class="form-card">
+    <form method="post" action="<%= typeof actionUrl !== 'undefined' ? actionUrl : (mode === 'register' ? '/register' : '/login') %>">
+      <%- include('partials/csrf-field') %>
+      <% if (typeof project !== 'undefined' && project) { %>
+        <p class="thread-meta">Melde dich für das Forum <strong><%= project.name %></strong> an.</p>
+        <% var requireEmail = typeof authRequireEmail === 'undefined' ? true : !!authRequireEmail; %>
+        <% if (mode === 'register') { %>
+          <label for="name"><%= requireEmail ? 'Name' : 'Benutzername' %></label>
+          <input id="name" name="name" type="text" autocomplete="username" required>
+          <% if (requireEmail) { %>
+            <label for="email">E-Mail</label>
+            <input id="email" name="email" type="email" autocomplete="email" required>
+          <% } %>
+          <label for="password">Passwort</label>
+          <input id="password" name="password" type="password" autocomplete="new-password" required>
+          <% if (typeof icBirthdateEnabled !== 'undefined' && icBirthdateEnabled) { %>
+            <label for="ic_birthdate"><%= typeof birthdateFieldLabel !== 'undefined' ? birthdateFieldLabel : 'IC-Geburtsdatum' %> *</label>
+            <input id="ic_birthdate" name="ic_birthdate" type="text" inputmode="numeric" placeholder="TT.MM.JJJJ" required>
+            <p class="thread-meta"><%= typeof birthdateHelpText !== 'undefined' ? birthdateHelpText : 'Dein Ingame-/Charakter-Geburtsdatum (Format TT.MM.JJJJ).' %></p>
+          <% } %>
+          <% if (!requireEmail) { %>
+            <p class="thread-meta">In diesem Forum reicht Benutzername und Passwort — eine E-Mail ist nicht nötig.</p>
+          <% } %>
+        <% } else { %>
+          <label for="email"><%= requireEmail ? 'E-Mail oder Benutzername' : 'Benutzername oder E-Mail' %></label>
+          <input id="email" name="email" type="text" autocomplete="username" required>
+          <label for="password">Passwort</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <% } %>
+      <% } else { %>
+        <label for="email">E-Mail oder Benutzername</label>
+        <input id="email" name="email" type="text" autocomplete="username" required>
+        <label for="password">Passwort</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <% } %>
+      <% if (typeof returnTo !== 'undefined' && returnTo) { %>
+        <input type="hidden" name="returnTo" value="<%= returnTo %>">
+      <% } %>
+      <button type="submit" class="button"><%= mode === 'login' ? ((typeof adminLogin !== 'undefined' && adminLogin) ? 'Login für Admin-Bereich' : 'Login') : 'Registrieren' %></button>
+    </form>
+    <% if (typeof project !== 'undefined' && project) { %>
+      <% if (mode === 'login') { %>
+        <p class="thread-meta">Noch keinen Account? <a href="<%= (typeof isCustomDomain !== 'undefined' && isCustomDomain) ? '/register' : '/forum/' + project.slug + '/register' %>">Registrieren</a></p>
+        <% if (!(typeof adminLogin !== 'undefined' && adminLogin)) { %>
+          <p class="thread-meta">Teammitglied mit Admin-Rechten? <a href="<%= (typeof isCustomDomain !== 'undefined' && isCustomDomain) ? '/login?admin=1' : '/forum/' + project.slug + '/login?admin=1' %>">Login für Admin-Bereich</a></p>
+        <% } else { %>
+          <p class="thread-meta">Nach dem Login gelangst du direkt in den Admin-Bereich. Dort siehst du nur die Module, für die deine Rolle Rechte hat.</p>
+        <% } %>
+      <% } else { %>
+        <p class="thread-meta">Bereits registriert? <a href="<%= (typeof isCustomDomain !== 'undefined' && isCustomDomain) ? '/login' : '/forum/' + project.slug + '/login' %>">Login</a></p>
+      <% } %>
+      <p class="thread-meta"><a href="<%= (typeof isCustomDomain !== 'undefined' && isCustomDomain) ? '/' : '/forum/' + project.slug %>">Zurück zum Forum</a></p>
+    <% } else { %>
+      <% if (mode === 'login') { %>
+        <p class="thread-meta">Noch keinen Account? <a href="/register">Registrieren</a></p>
+      <% } else { %>
+        <p class="thread-meta">Bereits registriert? <a href="/login">Login</a></p>
+      <% } %>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

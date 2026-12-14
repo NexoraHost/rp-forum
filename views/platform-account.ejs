@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Konto - RP Forum</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body class="layout-classic">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand"><div><h1>Konto</h1><p>Wähle das Forum, in dem du Profil und Account bearbeiten möchtest.</p></div></div>
+    <div class="top-nav">
+      <a href="/forum" class="button gray">Foren</a>
+      <form action="/logout" method="post" style="display:inline;">
+        <%- include('partials/csrf-field') %>
+        <button type="submit" class="button gray">Logout</button>
+      </form>
+    </div>
+  </header>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+  <div class="card admin-card">
+    <p class="thread-meta">Profiltexte und Avatare liegen jeweils im Speicher des Forenbesitzers.</p>
+    <% if (!forums || !forums.length) { %>
+      <p>Du bist noch in keinem Forum Mitglied.</p>
+    <% } else { %>
+      <ul class="thread-list">
+        <% forums.forEach(function(forum) { %>
+          <li class="thread-card">
+            <a href="/forum/<%= forum.slug %>/konto"><h2><%= forum.name %></h2></a>
+            <p class="thread-meta">Konto &amp; Profil in diesem Forum bearbeiten</p>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

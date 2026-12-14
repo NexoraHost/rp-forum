@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bewerbungen - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body>
+<div class="wrapper admin-wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <h1>Bewerbungen</h1>
+      <p><%= project.name %></p>
+    </div>
+    <div class="top-nav">
+      <a href="<%= project.custom_domain ? 'https://' + project.custom_domain + '/bewerbungen' : '/forum/' + project.slug + '/bewerbungen' %>" class="button gray" target="_blank" rel="noreferrer">Öffentliche Seite</a>
+      <a href="/admin/project/<%= project.slug %>/settings" class="button gray">Einstellungen</a>
+    </div>
+  </header>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'bewerbungen', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+  <div class="card admin-card">
+    <% if (!applications || applications.length === 0) { %>
+      <p>Noch keine Bewerbungen eingegangen.</p>
+    <% } else { %>
+      <% applications.forEach(item => { %>
+        <div class="feature-request-admin-item" style="border-bottom:1px solid var(--border, #333);padding:16px 0;">
+          <p class="thread-meta">
+            <span class="status-badge <%= item.status === 'accepted' ? 'active' : (item.status === 'rejected' ? 'disabled' : '') %>"><%= statusLabels[item.status] %></span>
+            · <%= typeLabels[item.application_type] %>
+            · <%= new Date(item.created_at).toLocaleString('de-DE') %>
+          </p>
+          <h3><%= item.ic_name %> <span class="thread-meta">(Account: <%= item.account_name || '—' %> / <%= item.account_email || '—' %>)</span></h3>
+          <p><strong>Discord:</strong> <%= item.discord %><% if (item.age) { %> · <strong>Alter:</strong> <%= item.age %><% } %></p>
+          <% if (item.desired_role) { %><p><strong>Rolle/Fraktion:</strong> <%= item.desired_role %></p><% } %>
+          <% if (item.experience) { %><p class="preserve-lines"><strong>Erfahrung:</strong><br><%- formatPlainText(item.experience) %></p><% } %>
+          <p class="preserve-lines"><strong>Motivation:</strong><br><%- formatPlainText(item.motivation) %></p>
+          <% if (item.character_concept) { %><p class="preserve-lines"><strong>Charakterkonzept:</strong><br><%- formatPlainText(item.character_concept) %></p><% } %>
+          <form action="/admin/project/<%= project.slug %>/bewerbungen/<%= item.id %>/status" method="post" style="display:grid;gap:8px;max-width:480px;margin-top:12px;">
+            <%- include('partials/csrf-field') %>
+            <label>Status</label>
+            <select name="status">
+              <% statuses.forEach(function(st) { %>
+                <option value="<%= st %>" <%= item.status === st ? 'selected' : '' %>><%= statusLabels[st] %></option>
+              <% }); %>
+            </select>
+            <label>Interne Notiz (für Bewerber sichtbar)</label>
+            <input type="text" name="admin_note" value="<%= item.admin_note || '' %>" placeholder="z. B. Gespräch am Freitag 20 Uhr im Discord">
+            <button type="submit" class="button">Speichern</button>
+          </form>
+          <form action="/admin/project/<%= project.slug %>/bewerbungen/<%= item.id %>/delete" method="post" style="display:inline;margin-top:8px;" onsubmit="return confirm('Bewerbung wirklich löschen?');">
+            <%- include('partials/csrf-field') %>
+            <button type="submit" class="button gray">Löschen</button>
+          </form>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Benachrichtigungen - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body>
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1>Benachrichtigungen - <%= project.name %></h1>
+        <p>Konfiguriere, welche E-Mail-Benachrichtigungen für dieses Forum gesendet werden.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="/admin/project/<%= project.slug %>" class="button gray">Zurück</a>
+      <a href="/forum/<%= project.slug %>" class="button gray">Projekt ansehen</a>
+      <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+<button type="submit" class="button gray">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'settings', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : { isOwner: true } }) %>
+
+  <div class="card admin-card">
+    <h2>Benachrichtigungseinstellungen</h2>
+    <p class="project-meta">Wähle aus, welche Benachrichtigungen an das Forum-Team und die Nutzer versendet werden.</p>
+    <form action="/admin/project/<%= project.slug %>/notifications" method="post">
+      <%- include('partials/csrf-field') %>
+      <label class="checkbox-inline">
+        <input type="checkbox" name="notify_owner_on_new_report" <%= project.notify_owner_on_new_report ? 'checked' : '' %>>
+        Forum-Inhaber per E-Mail benachrichtigen, wenn eine neue Meldung eingeht
+      </label>
+      <label class="checkbox-inline">
+        <input type="checkbox" name="notify_reporter_on_report_reply" <%= project.notify_reporter_on_report_reply ? 'checked' : '' %>>
+        Nutzer per E-Mail benachrichtigen, wenn auf seine Meldung geantwortet wird
+      </label>
+      <label class="checkbox-inline">
+        <input type="checkbox" name="notify_owner_on_new_ticket" <%= project.notify_owner_on_new_ticket ? 'checked' : '' %>>
+        Forum-Inhaber per E-Mail benachrichtigen, wenn ein neues Ticket erstellt wird
+      </label>
+      <label class="checkbox-inline">
+        <input type="checkbox" name="notify_reporter_on_ticket_response" <%= project.notify_reporter_on_ticket_response ? 'checked' : '' %>>
+        Ticket-Ersteller per E-Mail benachrichtigen, wenn der Ticketstatus geändert wird
+      </label>
+      <button type="submit" class="button">Speichern</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

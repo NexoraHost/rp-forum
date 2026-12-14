@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= isEdit ? 'Bericht bearbeiten' : 'Einsatzbericht erstellen' %> - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %> <%= project.background_variant ? 'bg-' + project.background_variant : '' %>" style="<% if (project.text_color) { %>--text: <%= project.text_color %>;<% } %><% if (project.accent_color) { %>--accent: <%= project.accent_color %>;<% } %>">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1><%= isEdit ? 'Einsatzbericht bearbeiten' : 'Einsatzbericht erstellen' %></h1>
+        <p>Schreibe einen Bericht für Polizei, Feuerwehr oder Rettungsdienst, den alle Spieler lesen können.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= basePath %>" class="button gray">Zurück</a>
+    </div>
+  </header>
+
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: isEdit ? 'einsatzbericht-bearbeiten' : 'einsatzbericht-neu' }) %>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <div class="form-card">
+    <form method="post" enctype="multipart/form-data" action="<%= isEdit ? basePath + '/' + report.id + '/bearbeiten' : basePath + '/neu' %>">
+      <%- include('partials/csrf-field') %>
+      <label for="title">Titel des Einsatzes</label>
+      <input id="title" name="title" type="text" value="<%= report.title || '' %>" required placeholder="z. B. Verkehrsunfall Hauptstraße">
+
+      <label for="service_type">Organisation</label>
+      <select id="service_type" name="service_type" required>
+        <% serviceTypes.forEach(type => { %>
+          <option value="<%= type %>" <%= (report.service_type || 'polizei') === type ? 'selected' : '' %>><%= serviceLabels[type] %></option>
+        <% }) %>
+      </select>
+
+      <div class="form-grid">
+        <div>
+          <label for="location">Einsatzort</label>
+          <input id="location" name="location" type="text" value="<%= report.location || '' %>" placeholder="Straße, PLZ, Stadt">
+        </div>
+        <div>
+          <label for="incident_at">Datum / Uhrzeit</label>
+          <input id="incident_at" name="incident_at" type="text" value="<%= report.incident_at || '' %>" placeholder="30.05.2026, 14:30 Uhr">
+        </div>
+      </div>
+
+      <label for="summary">Kurzüberblick (optional)</label>
+      <input id="summary" name="summary" type="text" value="<%= report.summary || '' %>" placeholder="Ein Satz für die Übersichtsliste">
+
+      <label for="body">Berichtstext</label>
+      <textarea id="body" name="body" rows="14" required placeholder="Beschreibe den Einsatz ausführlich: Lage, Maßnahmen, Ergebnis …"><%= report.body || '' %></textarea>
+      <p class="thread-meta">Einfache Formatierung mit Absätzen ist möglich. HTML wird aus Sicherheitsgründen bereinigt.</p>
+
+      <%- include('partials/einsatzbericht-image-upload', { reportAttachments, maxAttachments }) %>
+
+      <label>Veröffentlichung</label>
+      <div class="radio-group">
+        <label><input type="radio" name="publish_mode" value="published" <%= report.status !== 'draft' ? 'checked' : '' %>> Sofort veröffentlichen (für alle Spieler sichtbar)</label>
+        <label><input type="radio" name="publish_mode" value="draft" <%= report.status === 'draft' ? 'checked' : '' %>> Als Entwurf speichern</label>
+      </div>
+
+      <button type="submit" class="button"><%= isEdit ? 'Speichern' : 'Bericht absenden' %></button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

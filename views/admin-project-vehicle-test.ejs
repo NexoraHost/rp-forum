@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin-Testseite Fahrzeug-System - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %>">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1>Admin-Testseite Fahrzeug-System</h1>
+        <p>Teste das neue Fahrzeug-Anmelde-System als Projektinhaber.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="/admin/project/<%= project.slug %>" class="button gray">Zurück</a>
+      <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+ <%- include('partials/csrf-field') %><button type="submit" class="button gray">Logout</button></form>
+    </div>
+  </header>
+
+  <div class="card admin-card">
+    <h2>Testseiten</h2>
+    <p>Hier kannst du das Fahrzeug-Feature als Admin testen.</p>
+    <ul>
+      <li><strong>Aktiviert</strong>: Lädt die Statusseite für das Fahrzeug-System.</li>
+      <li><strong>Visitor-Testseite</strong>: Öffnet die Besucheransicht der Fahrzeug-Anmeldung.</li>
+    </ul>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:16px;">
+      <a class="button" href="/admin/project/<%= project.slug %>/vehicles">Admin-Fahrzeugübersicht</a>
+      <a class="button gray" href="/forum/<%= project.slug %>/vehicle-feature-test">Besucher-Testseite</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

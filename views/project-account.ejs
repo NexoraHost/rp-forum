@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Konto - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<%- include('partials/project-body-attrs') %>
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <% if (project.logo_url) { %>
+        <img class="project-logo" src="<%= project.logo_url %>" alt="<%= project.name %> Logo">
+      <% } %>
+      <div>
+        <h1>Konto &amp; Profil</h1>
+        <p>Profil in <strong><%= project.name %></strong> — Texte und Avatar zählen zum Speicher des Forenbesitzers.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= homePath %>" class="button gray">Zum Forum</a>
+      <a href="<%= profilePath %>" class="button gray">Öffentliches Profil</a>
+      <form action="/logout" method="post" style="display:inline;">
+        <%- include('partials/csrf-field') %>
+        <button type="submit" class="button gray">Logout</button>
+      </form>
+    </div>
+  </header>
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: 'account' }) %>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+
+  <form class="card admin-card" action="<%= accountPath %>" method="post" enctype="multipart/form-data" style="max-width:640px;">
+    <%- include('partials/csrf-field') %>
+    <h2>Öffentliches Profil in diesem Forum</h2>
+    <p class="thread-meta">Anzeigename, Bio, Discord und Avatar liegen in diesem Forum und laufen in den Speicher des Inhabers.</p>
+
+    <% if (profile.avatar_url) { %>
+      <p><img src="<%= profile.avatar_url %>" alt="Avatar" style="width:72px;height:72px;object-fit:cover;border-radius:16px;"></p>
+      <label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" name="remove_avatar" value="1"> Avatar entfernen</label>
+    <% } %>
+    <label for="avatar">Avatar (JPEG/PNG/WebP/GIF, max. 2 MB)</label>
+    <input id="avatar" name="avatar" type="file" accept="image/jpeg,image/png,image/gif,image/webp">
+
+    <label for="display_name">Anzeigename im Forum</label>
+    <input id="display_name" name="display_name" type="text" maxlength="40" value="<%= profile.display_name || '' %>" placeholder="<%= profile.account_name %>">
+
+    <label for="discord_handle">Discord</label>
+    <input id="discord_handle" name="discord_handle" type="text" maxlength="80" value="<%= profile.discord_handle || profile.discord_username || '' %>" placeholder="username">
+
+    <label for="bio">Über mich / OOC-Kurztext</label>
+    <textarea id="bio" name="bio" rows="4" maxlength="800"><%= profile.bio || '' %></textarea>
+
+    <h2 style="margin-top:24px;">Login (Account)</h2>
+    <label for="login_name">Login-Name</label>
+    <input id="login_name" name="login_name" type="text" maxlength="40" required value="<%= profile.account_name || '' %>">
+
+    <% if (hasRealEmail) { %>
+      <label for="email">E-Mail</label>
+      <input id="email" name="email" type="email" value="<%= profile.account_email || '' %>">
+    <% } else { %>
+      <p class="thread-meta">Dieses Forum nutzt Login ohne E-Mail. Der Login-Name ist dein Benutzername.</p>
+    <% } %>
+
+    <label for="current_password">Aktuelles Passwort (nur bei E-Mail-/Passwort-/Namensänderung)</label>
+    <input id="current_password" name="current_password" type="password" autocomplete="current-password">
+
+    <label for="new_password">Neues Passwort (leer lassen = unverändert)</label>
+    <input id="new_password" name="new_password" type="password" autocomplete="new-password" minlength="8">
+
+    <p class="thread-meta"><a href="<%= discordConnectUrl %>">Discord-Konto verbinden</a> — den sichtbaren Discord-Namen setzt du oben für dieses Forum.</p>
+    <button type="submit" class="button">Speichern</button>
+  </form>
+</div>
+</body>
+</html>

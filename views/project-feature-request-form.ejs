@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vorschlag einreichen - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %>">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand"><h1>Feature Request einreichen</h1></div>
+    <div class="top-nav"><a href="<%= basePath %>" class="button gray">Zurück</a></div>
+  </header>
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: 'feature-requests' }) %>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+  <form class="card admin-card" action="<%= basePath %>/neu" method="post">
+    <%- include('partials/csrf-field') %>
+    <label for="title">Titel</label>
+    <input id="title" name="title" type="text" required maxlength="200" placeholder="Kurze Zusammenfassung deiner Idee">
+    <label for="category">Kategorie</label>
+    <select id="category" name="category">
+      <% categories.forEach(function(cat) { %>
+        <option value="<%= cat %>"><%= categoryLabels[cat] %></option>
+      <% }); %>
+    </select>
+    <label for="description">Beschreibung</label>
+    <textarea id="description" name="description" rows="8" required placeholder="Was soll umgesetzt werden und warum?"></textarea>
+    <p class="thread-meta">Mit <strong>Enter</strong> startest du eine neue Zeile — so bleibt dein Text auch nach dem Absenden getrennt.</p>
+    <button type="submit" class="button">Einreichen</button>
+  </form>
+</div>
+</body>
+</html>

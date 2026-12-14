@@ -1,0 +1,19 @@
+services:
+  forum:
+    build: .
+    restart: unless-stopped
+    ports:
+      # Nur lokal erreichbar; davor gehört ein Reverse-Proxy mit HTTPS.
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LISTEN_HOST: 0.0.0.0
+    volumes:
+      - forum-data:/app/data
+      - forum-uploads:/app/uploads
+
+volumes:
+  forum-data:
+  forum-uploads:

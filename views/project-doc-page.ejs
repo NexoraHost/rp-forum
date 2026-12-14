@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= page.title %> - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %> docs-body">
+<%- include('partials/docs-shell', { project, basePath, homePath, docsView, isDocsHome: false }) %>
+
+    <div class="docs-article-layout">
+      <div class="docs-article-body">
+        <header class="docs-article-header">
+          <h1><%= page.title %></h1>
+          <% if (pageExcerpt || pageUpdatedAt) { %>
+            <p class="docs-article-meta">
+              <% if (pageExcerpt) { %><%= pageExcerpt %><% } %>
+              <% if (pageExcerpt && pageUpdatedAt) { %> · <% } %>
+              <% if (pageUpdatedAt) { %>Aktualisiert am <%= pageUpdatedAt %><% } %>
+            </p>
+          <% } %>
+        </header>
+        <article class="doc-content">
+          <%- pageBodyHtml %>
+        </article>
+
+        <nav class="docs-pager" aria-label="Seitennavigation">
+          <% if (docsView.prevNext.prev) { %>
+            <a class="prev" href="<%= basePath %>/<%= docsView.prevNext.prev.slug %>">
+              <span>← Vorherige</span>
+              <strong><%= docsView.prevNext.prev.title %></strong>
+            </a>
+          <% } else { %><span></span><% } %>
+          <% if (docsView.prevNext.next) { %>
+            <a class="next" href="<%= basePath %>/<%= docsView.prevNext.next.slug %>">
+              <span>Nächste →</span>
+              <strong><%= docsView.prevNext.next.title %></strong>
+            </a>
+          <% } %>
+        </nav>
+      </div>
+
+      <aside class="docs-toc" id="docs-toc">
+        <div class="docs-toc-title">Auf dieser Seite</div>
+        <ul id="docs-toc-list"></ul>
+      </aside>
+    </div>
+
+<%- include('partials/docs-shell-end') %>
+</body>
+</html>

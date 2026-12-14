@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= page ? 'Seite bearbeiten' : 'Neue Seite' %> - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body>
+<div class="wrapper admin-wrapper">
+  <header class="site-header">
+    <div class="site-brand"><h1><%= page ? 'Seite bearbeiten' : 'Neue Dokumentationsseite' %></h1></div>
+    <a href="/admin/project/<%= project.slug %>/docs" class="button gray">Zurück</a>
+  </header>
+  <form class="card admin-card" action="/admin/project/<%= project.slug %>/docs/speichern" method="post">
+    <%- include('partials/csrf-field') %>
+    <% if (page) { %><input type="hidden" name="id" value="<%= page.id %>"><% } %>
+    <label for="title">Titel</label>
+    <input id="title" name="title" type="text" required value="<%= page ? page.title : '' %>">
+    <label for="slug">URL-Slug (optional)</label>
+    <input id="slug" name="slug" type="text" value="<%= page ? page.slug : '' %>" placeholder="z. B. regeln">
+    <label for="parent_id">Übergeordnete Seite (Kategorie)</label>
+    <select id="parent_id" name="parent_id">
+      <option value="">— Hauptkategorie (erscheint als Abschnitt auf der Docs-Startseite) —</option>
+      <% parentPages.forEach(function(p) { %>
+        <option value="<%= p.id %>" <%= page && page.parent_id === p.id ? 'selected' : '' %>><%= p.title %></option>
+      <% }); %>
+    </select>
+    <p class="thread-meta">Hauptseiten = Kategorien in der linken Navigation. Unterseiten = einzelne Artikel in der Sidebar und als Karten auf der Startseite.</p>
+    <label for="excerpt">Kurzbeschreibung (optional)</label>
+    <input id="excerpt" name="excerpt" type="text" maxlength="240" value="<%= page && page.excerpt ? page.excerpt : '' %>" placeholder="Wird in Suche und Übersicht angezeigt">
+    <% if (page) { %>
+      <p class="thread-meta" style="padding:12px 14px;border-radius:12px;background:rgba(168,85,247,0.08);border:1px solid rgba(168,85,247,0.2);">
+        <strong>Reihenfolge:</strong> Aktuell Nr. <strong><%= page.position != null ? page.position : 0 %></strong> —
+        <a href="/admin/project/<%= project.slug %>/docs">per Drag &amp; Drop auf der Übersicht ändern</a> (☰ ziehen, Nummern passen sich an).
+      </p>
+    <% } else { %>
+      <p class="thread-meta">Die Reihenfolge wird automatisch am Ende der gewählten Kategorie gesetzt. Danach kannst du auf der <a href="/admin/project/<%= project.slug %>/docs">Docs-Übersicht</a> per Drag &amp; Drop sortieren.</p>
+    <% } %>
+    <label for="body">Inhalt (HTML: p, h2–h4, ul, ol, code, pre, blockquote, a, …)</label>
+    <textarea id="body" name="body" rows="16"><%= page ? page.body : '' %></textarea>
+    <label><input type="checkbox" name="published" value="1" <%= !page || page.published ? 'checked' : '' %>> Veröffentlicht</label>
+    <button type="submit" class="button">Speichern</button>
+  </form>
+</div>
+</body>
+</html>

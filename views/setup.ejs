@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Einrichtung - RP Forum</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body>
+<div class="wrapper">
+  <div class="header">
+    <div>
+      <h1>Willkommen beim RP Forum</h1>
+      <p class="thread-meta">Lege deine Community und das erste Admin-Konto an. Das geht nur einmal, danach ist diese Seite gesperrt.</p>
+    </div>
+  </div>
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+  <div class="form-card">
+    <form method="post" action="/setup">
+      <%- include('partials/csrf-field') %>
+      <h2>Community</h2>
+      <label for="community_name">Name der Community</label>
+      <input id="community_name" name="community_name" type="text" maxlength="80" required value="<%= values.community_name || '' %>">
+      <label for="community_description">Kurzbeschreibung (optional)</label>
+      <input id="community_description" name="community_description" type="text" maxlength="200" value="<%= values.community_description || '' %>">
+
+      <h2>Admin-Konto</h2>
+      <label for="name">Name</label>
+      <input id="name" name="name" type="text" maxlength="60" autocomplete="username" required value="<%= values.name || '' %>">
+      <label for="email">E-Mail</label>
+      <input id="email" name="email" type="email" autocomplete="email" required value="<%= values.email || '' %>">
+      <label for="password">Passwort (mindestens 10 Zeichen)</label>
+      <input id="password" name="password" type="password" minlength="10" autocomplete="new-password" required>
+      <label for="password_confirm">Passwort wiederholen</label>
+      <input id="password_confirm" name="password_confirm" type="password" minlength="10" autocomplete="new-password" required>
+
+      <button type="submit" class="button">Community anlegen</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

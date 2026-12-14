@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feature Requests - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %> <%= project.background_variant ? 'bg-' + project.background_variant : '' %>" style="<% if (project.text_color) { %>--text: <%= project.text_color %>;<% } %><% if (project.accent_color) { %>--accent: <%= project.accent_color %>;<% } %>">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1>Feature Requests</h1>
+        <p>Community-Vorschläge für <strong><%= project.name %></strong> — deine Spieler können Ideen einreichen und abstimmen (Addon).</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= homePath %>" class="button gray">Zurück</a>
+      <% if (currentUser) { %>
+        <a href="<%= basePath %>/neu" class="button">Vorschlag einreichen</a>
+        <% if (ownedProjects.length) { %><%- include('partials/project-admin-link') %><% } %>
+        <form action="/logout" method="post" style="display:inline;">
+          <%- include('partials/csrf-field') %>
+          <button type="submit" class="button gray">Logout</button>
+        </form>
+      <% } else { %>
+        <a href="<%= loginUrl %>" class="button">Anmelden zum Mitmachen</a>
+      <% } %>
+    </div>
+  </header>
+
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: 'feature-requests' }) %>
+
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+
+  <div class="card admin-card">
+    <h2>Alle Vorschläge</h2>
+    <p class="project-meta">Sortiert nach Stimmen. Klicke auf einen Vorschlag für Details und Kommentare.</p>
+    <% if (!requests || requests.length === 0) { %>
+      <p>Noch keine Feature Requests. Sei der Erste!</p>
+    <% } else { %>
+      <div class="feature-request-list">
+        <% requests.forEach(item => { %>
+          <article class="feature-request-item">
+            <div class="feature-request-vote-box">
+              <strong class="feature-request-vote-count"><%= item.vote_count || 0 %></strong>
+              <span class="thread-meta">Stimmen</span>
+            </div>
+            <div class="feature-request-item-body">
+              <div class="feature-request-item-header">
+                <span class="status-badge <%= item.status === 'done' ? 'active' : (item.status === 'declined' ? 'disabled' : '') %>"><%= statusLabels[item.status] || item.status %></span>
+                <span class="thread-meta"><%= categoryLabels[item.category] || item.category %></span>
+              </div>
+              <h3><a href="<%= basePath %>/<%= item.id %>"><%= item.title %></a></h3>
+              <p class="thread-meta preserve-lines"><%- formatPlainText(item.description, 180) %></p>
+              <p class="thread-meta">
+                Von <%= item.author_name || 'Unbekannt' %>
+                · <%= item.comment_count || 0 %> Kommentar<%= (item.comment_count || 0) === 1 ? '' : 'e' %>
+              </p>
+              <div class="feature-request-item-actions">
+                <a href="<%= basePath %>/<%= item.id %>" class="button gray">Details &amp; Kommentare</a>
+                <% if (currentUser) { %>
+                  <form action="<%= basePath %>/<%= item.id %>/vote" method="post" style="display:inline;">
+                    <%- include('partials/csrf-field') %>
+                    <button type="submit" class="button <%= userVotes[item.id] ? 'gray' : '' %>"><%= userVotes[item.id] ? 'Stimme entfernen' : 'Abstimmen' %></button>
+                  </form>
+                <% } %>
+              </div>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

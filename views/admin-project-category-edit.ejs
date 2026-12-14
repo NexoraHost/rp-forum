@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= project.name %> - Kategorie bearbeiten</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body>
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1><%= project.name %> - Kategorie bearbeiten</h1>
+        <p>Bearbeite Titel, Slug und Beschreibung deiner Kategorie.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="/admin/project/<%= project.slug %>/categories" class="button gray">Zurück zu Kategorien</a>
+      <a href="/forum/<%= project.slug %>" class="button">Projekt ansehen</a>
+      <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+<button type="submit" class="button gray">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'categories', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+
+  <div class="card admin-card">
+    <h2>Kategorie bearbeiten</h2>
+    <form action="/admin/project/<%= project.slug %>/category/<%= category.id %>/update" method="post">
+      <%- include('partials/csrf-field') %>
+      <label for="title">Kategorietitel</label>
+      <input id="title" name="title" type="text" value="<%= category.title %>" required>
+      <label for="slug">Slug</label>
+      <input id="slug" name="slug" type="text" value="<%= category.slug %>" required>
+      <label for="description">Beschreibung</label>
+      <textarea id="description" name="description"><%= category.description %></textarea>
+      <label for="write_mode">Schreibrechte in diesem Bereich</label>
+      <select id="write_mode" name="write_mode">
+        <option value="all" <%= (category.write_mode || 'all') === 'all' ? 'selected' : '' %>>Alle Mitglieder dürfen schreiben</option>
+        <option value="admin_only" <%= category.write_mode === 'admin_only' ? 'selected' : '' %>>Nur Admins dürfen schreiben (z. B. Regeln)</option>
+      </select>
+      <button type="submit" class="button">Speichern</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

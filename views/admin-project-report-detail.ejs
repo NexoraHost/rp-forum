@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= project.name %> - Report #<%= report.id %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body>
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1><%= project.name %> - Report #<%= report.id %></h1>
+        <p class="thread-meta">Status: <strong><%= report.status === 'closed' ? 'Geschlossen' : 'Offen' %></strong></p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="/admin/project/<%= project.slug %>/reports" class="button gray">Zurück</a>
+      <a href="/forum/<%= project.slug %>" class="button gray">Projekt ansehen</a>
+      <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+<button type="submit" class="button gray">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'reports', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+
+  <div class="card admin-card">
+    <h2>Report #<%= report.id %></h2>
+    <p class="project-meta">Gemeldet von <strong><%= report.reporter_name || 'Unbekannt' %></strong> für Spieler <strong><%= report.player_name %></strong></p>
+    <p class="post-body"><%- formatPlainText(report.reason) %></p>
+    <% if (report.attachments) { %>
+      <%- include('partials/report-attachments', { attachments: report.attachments }) %>
+    <% } %>
+    <div class="button-row">
+      <% if (report.status !== 'closed') { %>
+        <form action="/admin/project/<%= project.slug %>/reports/<%= report.id %>/resolve" method="post" style="display:inline; margin-right: 10px;">
+      <%- include('partials/csrf-field') %>
+          <button type="submit" class="button">Ticket schließen</button>
+        </form>
+      <% } else { %>
+        <form action="/admin/project/<%= project.slug %>/reports/<%= report.id %>/reopen" method="post" style="display:inline; margin-right: 10px;">
+      <%- include('partials/csrf-field') %>
+          <button type="submit" class="button">Ticket wieder öffnen</button>
+        </form>
+      <% } %>
+      <form action="/admin/project/<%= project.slug %>/reports/<%= report.id %>/delete" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+        <button type="submit" class="button gray">Ticket löschen</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card report-chat">
+    <h2>Chat-Verlauf</h2>
+    <% if (messages.length === 0) { %>
+      <p class="thread-meta">Keine Nachrichten vorhanden.</p>
+    <% } else { %>
+      <% messages.forEach(message => { %>
+        <div class="chat-message <%= message.user_id === report.reporter_id ? 'reporter' : 'admin' %>">
+          <div class="chat-header">
+            <span><strong><%= message.author || 'Unbekannt' %></strong></span>
+            <span class="post-meta"><%= message.created_at %></span>
+            <form action="/admin/project/<%= project.slug %>/reports/<%= report.id %>/messages/<%= message.id %>/delete" method="post" style="margin-left: auto;" onsubmit="return confirm('Diese Nachricht wirklich löschen?');">
+              <%- include('partials/csrf-field') %>
+              <button type="submit" class="button gray small">Löschen</button>
+            </form>
+          </div>
+          <div class="chat-body"><%- formatPlainText(message.content) %></div>
+        </div>
+      <% }); %>
+    <% } %>
+  </div>
+
+  <div class="card form-card">
+    <h2>Antwort hinzufügen</h2>
+    <form action="/admin/project/<%= project.slug %>/reports/<%= report.id %>/comment" method="post">
+      <%- include('partials/csrf-field') %>
+      <label for="content">Nachricht</label>
+      <textarea id="content" name="content" required></textarea>
+      <button type="submit" class="button">Antwort absenden</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

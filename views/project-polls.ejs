@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Umfragen - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+  <style>
+    .poll-list { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+    .poll-item {
+      display: block; padding: 16px 18px; border-radius: 14px;
+      border: 1px solid rgba(148,163,184,0.18); background: rgba(15,23,42,0.28);
+      text-decoration: none; color: inherit;
+    }
+    .poll-item:hover { border-color: var(--accent, #a855f7); }
+    .poll-item h3 { margin: 6px 0 4px; font-size: 1.05rem; }
+  </style>
+</head>
+<%- include('partials/project-body-attrs') %>
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1>Umfragen</h1>
+        <p>Abstimmungen für <strong><%= project.name %></strong> — Regeln, Events, Fraktionswahlen und mehr.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= homePath %>" class="button gray">Zurück</a>
+      <% if (currentUser) { %>
+        <%- include('partials/project-admin-link') %>
+        <form action="/logout" method="post" style="display:inline;">
+          <%- include('partials/csrf-field') %>
+          <button type="submit" class="button gray">Logout</button>
+        </form>
+      <% } %>
+    </div>
+  </header>
+
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: 'polls' }) %>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+
+  <div class="card admin-card">
+    <h2>Aktuelle Umfragen</h2>
+    <% if (!polls || !polls.length) { %>
+      <p>Noch keine Umfragen veröffentlicht.</p>
+    <% } else { %>
+      <div class="poll-list">
+        <% polls.forEach(poll => { %>
+          <a class="poll-item" href="<%= pollsPath %>/<%= poll.id %>">
+            <span class="status-badge <%= poll.status === 'open' ? 'active' : 'disabled' %>">
+              <%= poll.status === 'open' ? 'Offen' : 'Geschlossen' %>
+            </span>
+            <h3><%= poll.title %></h3>
+            <p class="thread-meta"><%= poll.option_count || 0 %> Optionen · <%= poll.vote_count || 0 %> Stimmen</p>
+          </a>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

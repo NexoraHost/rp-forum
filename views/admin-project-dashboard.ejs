@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= project.name %> - Admin Übersicht</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <style>
+    .staff-module-grid {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      margin-top: 16px;
+    }
+    .staff-module-card {
+      display: block;
+      padding: 18px 20px;
+      border-radius: 18px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(255, 255, 255, 0.03);
+      text-decoration: none;
+      color: inherit;
+    }
+    .staff-module-card:hover {
+      border-color: rgba(168, 85, 247, 0.45);
+      background: rgba(168, 85, 247, 0.08);
+    }
+    .staff-module-card strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 1rem;
+    }
+    .staff-module-card span {
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %>">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1><%= project.name %> - Admin</h1>
+        <p>Du siehst hier nur die Bereiche, für die deine Rolle Rechte hat.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="/admin" class="button gray">Zurück</a>
+      <a href="/forum/<%= project.slug %>" class="button">Forum öffnen</a>
+      <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+        <button type="submit" class="button gray">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'dashboard', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+
+  <div class="card admin-card">
+    <h2>Deine Bereiche</h2>
+    <p class="project-meta">Wähle einen freigeschalteten Admin-Bereich für dieses Projekt.</p>
+    <% const pa = typeof projectAdmin !== 'undefined' ? projectAdmin : {}; %>
+    <% const base = '/admin/project/' + project.slug; %>
+    <div class="staff-module-grid">
+      <% if (pa.manage_project) { %>
+        <a class="staff-module-card" href="<%= base %>/settings"><strong>Einstellungen</strong><span>Projekt-Einstellungen bearbeiten</span></a>
+      <% } %>
+      <% if (pa.manage_categories) { %>
+        <a class="staff-module-card" href="<%= base %>/categories"><strong>Forum-Struktur</strong><span>Kategorien, Haupt-Threads und Bereiche verwalten</span></a>
+      <% } %>
+      <% if (pa.manage_roles) { %>
+        <a class="staff-module-card" href="<%= base %>/roles"><strong>Rollen</strong><span>Rollen und Rechte verwalten</span></a>
+      <% } %>
+      <% if (pa.manage_bans) { %>
+        <a class="staff-module-card" href="<%= base %>/bans"><strong>Sperren</strong><span>Benutzer sperren und entsperren</span></a>
+      <% } %>
+      <% if (pa.manage_reports && project.player_reports_feature_enabled) { %>
+        <a class="staff-module-card" href="<%= base %>/reports"><strong>Meldungen</strong><span>Spieler-Meldungen bearbeiten</span></a>
+      <% } %>
+      <% if (pa.manage_members || pa.manage_roles || pa.isOwner || pa.isSystemAdmin) { %>
+        <a class="staff-module-card" href="<%= base %>/members"><strong>Accounts</strong><span>Konten verwalten, Rollen vergeben und löschen</span></a>
+      <% } %>
+      <% if (project.vehicle_feature_enabled && (pa.view_vehicles || pa.manage_vehicles || pa.manage_vehicle_hu)) { %>
+        <a class="staff-module-card" href="<%= base %>/vehicles"><strong>Fahrzeuge</strong><span>Fahrzeug-Register einsehen und verwalten</span></a>
+      <% } %>
+      <% if (project.operation_reports_feature_enabled && (pa.manage_einsatzberichte || pa.create_einsatzberichte)) { %>
+        <a class="staff-module-card" href="<%= base %>/einsatzberichte"><strong>Einsatzberichte</strong><span>Einsatzberichte einsehen oder erstellen</span></a>
+      <% } %>
+      <% if (project.feature_requests_feature_enabled && pa.manage_feature_requests) { %>
+        <a class="staff-module-card" href="<%= base %>/feature-requests"><strong>Feature Requests</strong><span>Community-Wünsche für dein Forum (Addon)</span></a>
+      <% } %>
+      <% if (project.docs_feature_enabled && pa.manage_docs) { %>
+        <a class="staff-module-card" href="<%= base %>/docs"><strong>Dokumentation</strong><span>Projekt-Dokumentation bearbeiten</span></a>
+      <% } %>
+      <% if (project.akten_feature_enabled && (pa.view_akten || pa.manage_akten)) { %>
+        <a class="staff-module-card" href="<%= base %>/akten"><strong>Akten / Strafen</strong><span>Polizei-Akten und RP-Einträge verwalten</span></a>
+      <% } %>
+      <% if (project.applications_feature_enabled && pa.manage_applications) { %>
+        <a class="staff-module-card" href="<%= base %>/bewerbungen"><strong>Bewerbungen</strong><span>Bewerbungen bearbeiten</span></a>
+      <% } %>
+      <% if (project.polls_feature_enabled && pa.manage_polls) { %>
+        <a class="staff-module-card" href="<%= base %>/polls"><strong>Umfragen</strong><span>Abstimmungen erstellen und auswerten</span></a>
+      <% } %>
+      <% if (project.events_feature_enabled && pa.manage_events) { %>
+        <a class="staff-module-card" href="<%= base %>/events"><strong>Events</strong><span>Kalender und Anmeldungen verwalten</span></a>
+      <% } %>
+      <% if (project.automod_feature_enabled && pa.manage_automod) { %>
+        <a class="staff-module-card" href="<%= base %>/automod"><strong>Auto-Mod</strong><span>Wortfilter und Spam-Schutz</span></a>
+      <% } %>
+      <% if (project.stats_feature_enabled && pa.view_stats) { %>
+        <a class="staff-module-card" href="<%= base %>/stats"><strong>Statistik</strong><span>Wochenübersicht zu Aktivität &amp; Modulen</span></a>
+      <% } %>
+      <% if (pa.manage_tickets) { %>
+        <a class="staff-module-card" href="<%= base %>/tickets"><strong>Support-Tickets</strong><span>Projekt-Tickets bearbeiten</span></a>
+      <% } %>
+    </div>
+  </div>
+</div>
+</body>
+</html>

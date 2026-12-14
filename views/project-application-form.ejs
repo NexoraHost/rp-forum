@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bewerbung einreichen - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %>">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand"><h1>Bewerbung für <%= project.name %></h1></div>
+    <div class="top-nav"><a href="<%= basePath %>" class="button gray">Zurück</a></div>
+  </header>
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: 'applications' }) %>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+  <form class="card admin-card" action="<%= basePath %>/neu" method="post">
+    <%- include('partials/csrf-field') %>
+    <p class="thread-meta">Alle mit * markierten Felder sind Pflicht. Deine Bewerbung ist nur für das Team sichtbar.</p>
+
+    <label for="ic_name">IC-Name *</label>
+    <input id="ic_name" name="ic_name" type="text" required maxlength="120" placeholder="z. B. Max Mustermann">
+
+    <label for="discord">Discord *</label>
+    <input id="discord" name="discord" type="text" required maxlength="120" placeholder="z. B. username oder username#1234">
+
+    <label for="age">Alter</label>
+    <input id="age" name="age" type="text" maxlength="20" placeholder="z. B. 18">
+
+    <label for="application_type">Bewerbungsart</label>
+    <select id="application_type" name="application_type">
+      <% types.forEach(function(typeKey) { %>
+        <option value="<%= typeKey %>"><%= typeLabels[typeKey] %></option>
+      <% }); %>
+    </select>
+
+    <label for="desired_role">Gewünschte Rolle / Fraktion</label>
+    <input id="desired_role" name="desired_role" type="text" maxlength="200" placeholder="z. B. Polizei, Zivilist, Mechaniker …">
+
+    <label for="experience">RP-Erfahrung</label>
+    <textarea id="experience" name="experience" rows="4" placeholder="Welche Server / Rollen hast du schon gespielt?"></textarea>
+
+    <label for="motivation">Warum möchtest du auf dem Server spielen? *</label>
+    <textarea id="motivation" name="motivation" rows="6" required placeholder="Motivation, Erwartungen, was du zur Community beitragen kannst …"></textarea>
+
+    <label for="character_concept">Charakterkonzept (optional)</label>
+    <textarea id="character_concept" name="character_concept" rows="5" placeholder="Hintergrund, Ziele, Besonderheiten deines Charakters …"></textarea>
+
+    <button type="submit" class="button">Bewerbung absenden</button>
+  </form>
+</div>
+</body>
+</html>

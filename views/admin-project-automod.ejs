@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auto-Mod - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %>">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand"><div><h1>Auto-Mod</h1><p>Wortfilter, Regex, Links, Caps und Spam-Rate. Treffer und Regeln zählen zum Speicher dieses Forums.</p></div></div>
+    <div class="top-nav"><a href="/admin/project/<%= project.slug %>" class="button gray">Zurück</a></div>
+  </header>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'automod', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+
+  <div class="card admin-card">
+    <h2>Einstellungen</h2>
+    <form action="/admin/project/<%= project.slug %>/automod/settings" method="post">
+      <%- include('partials/csrf-field') %>
+      <label for="automod_action">Bei Treffer</label>
+      <select id="automod_action" name="automod_action">
+        <option value="block" <%= automodAction === 'block' ? 'selected' : '' %>>Beitrag blockieren</option>
+        <option value="flag" <%= automodAction === 'flag' ? 'selected' : '' %>>Nur loggen (durchlassen)</option>
+      </select>
+      <h3 style="margin-top:16px;">Prüfen in</h3>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px;"><input type="checkbox" name="automod_check_threads" value="1" <%= Number(project.automod_check_threads) !== 0 ? 'checked' : '' %>> Neue Threads</label>
+      <label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" name="automod_check_posts" value="1" <%= Number(project.automod_check_posts) !== 0 ? 'checked' : '' %>> Antworten / Beiträge</label>
+      <label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" name="automod_check_reports" value="1" <%= Number(project.automod_check_reports) !== 0 ? 'checked' : '' %>> Spieler-Meldungen</label>
+      <label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" name="automod_check_comments" value="1" <%= Number(project.automod_check_comments) !== 0 ? 'checked' : '' %>> Kommentare (Feature Requests, Meldungen)</label>
+      <label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" name="automod_check_feature_requests" value="1" <%= Number(project.automod_check_feature_requests) !== 0 ? 'checked' : '' %>> Feature Requests</label>
+      <label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" name="automod_check_applications" value="1" <%= Number(project.automod_check_applications) !== 0 ? 'checked' : '' %>> Bewerbungen</label>
+
+      <h3 style="margin-top:18px;">Zusätzliche Filter</h3>
+      <label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" name="automod_block_links" value="1" <%= Number(project.automod_block_links) === 1 ? 'checked' : '' %>> Links / Discord-Invites blockieren</label>
+      <label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" name="automod_block_caps" value="1" <%= Number(project.automod_block_caps) === 1 ? 'checked' : '' %>> Übermäßige GROSSBUCHSTABEN</label>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;">
+        <div>
+          <label for="automod_caps_percent">Caps-Schwelle (%)</label>
+          <input id="automod_caps_percent" name="automod_caps_percent" type="number" min="40" max="100" value="<%= Number(project.automod_caps_percent) || 70 %>">
+        </div>
+        <div>
+          <label for="automod_caps_min_chars">Mindestlänge Buchstaben</label>
+          <input id="automod_caps_min_chars" name="automod_caps_min_chars" type="number" min="8" max="80" value="<%= Number(project.automod_caps_min_chars) || 16 %>">
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;">
+        <div>
+          <label for="automod_spam_count">Spam-Rate (0 = aus)</label>
+          <input id="automod_spam_count" name="automod_spam_count" type="number" min="0" max="50" value="<%= Number(project.automod_spam_count) || 0 %>">
+        </div>
+        <div>
+          <label for="automod_spam_seconds">Zeitfenster (Sekunden)</label>
+          <input id="automod_spam_seconds" name="automod_spam_seconds" type="number" min="5" max="600" value="<%= Number(project.automod_spam_seconds) || 30 %>">
+        </div>
+      </div>
+      <p class="thread-meta">Beispiel Spam-Rate: 5 Beiträge in 30 Sekunden. Zählt Threads, Posts, Kommentare, Feature Requests und Bewerbungen.</p>
+      <button type="submit" class="button" style="margin-top:12px;">Einstellungen speichern</button>
+    </form>
+  </div>
+
+  <div class="card admin-card">
+    <h2>Filterwörter / Regex</h2>
+    <form action="/admin/project/<%= project.slug %>/automod/words" method="post" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+      <%- include('partials/csrf-field') %>
+      <div style="flex:1 1 200px;">
+        <label for="word">Wort / Phrase / Muster</label>
+        <input id="word" name="word" type="text" maxlength="80" required placeholder="z. B. spam, discord.gg/xxx, (?i)nazi">
+      </div>
+      <div>
+        <label for="match_type">Vergleich</label>
+        <select id="match_type" name="match_type">
+          <option value="contains">Enthält</option>
+          <option value="exact">Ganzes Wort</option>
+          <option value="regex">Regex</option>
+        </select>
+      </div>
+      <button type="submit" class="button">Hinzufügen</button>
+    </form>
+    <% if (!words.length) { %>
+      <p class="thread-meta" style="margin-top:14px;">Noch keine Filterwörter — Auto-Mod greift erst nach Einträgen bzw. aktivierten Link-/Caps-/Spam-Filtern.</p>
+    <% } else { %>
+      <ul style="list-style:none;padding:0;margin:16px 0 0;display:flex;flex-direction:column;gap:8px;max-width:640px;">
+        <% words.forEach(w => { %>
+          <li style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,0.2);">
+            <span><strong><%= w.word %></strong> <span class="thread-meta">(<%= w.match_type === 'regex' ? 'Regex' : (w.match_type === 'exact' ? 'ganzes Wort' : 'enthält') %>)</span></span>
+            <form action="/admin/project/<%= project.slug %>/automod/words/<%= w.id %>/delete" method="post" style="margin:0;">
+              <%- include('partials/csrf-field') %>
+              <button type="submit" class="button gray small">Entfernen</button>
+            </form>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </div>
+
+  <div class="card admin-card">
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;">
+      <h2 style="margin:0;">Letzte Treffer</h2>
+      <form action="/admin/project/<%= project.slug %>/automod/hits/clear" method="post" onsubmit="return confirm('Log wirklich leeren?');">
+        <%- include('partials/csrf-field') %>
+        <button type="submit" class="button gray small">Log leeren</button>
+      </form>
+    </div>
+    <% if (!hits.length) { %>
+      <p class="thread-meta" style="margin-top:12px;">Noch keine Treffer.</p>
+    <% } else { %>
+      <div class="data-table-wrap" style="margin-top:12px;">
+        <table class="data-table">
+          <thead><tr><th>Zeit</th><th>Kontext</th><th>Regel</th><th>Treffer</th><th>User</th><th>Ausschnitt</th></tr></thead>
+          <tbody>
+            <% hits.forEach(h => { %>
+              <tr>
+                <td><%= h.created_at %></td>
+                <td><%= h.context %></td>
+                <td><%= h.rule_type || 'word' %></td>
+                <td><strong><%= h.matched_word %></strong></td>
+                <td><%= h.user_name || '—' %></td>
+                <td class="thread-meta"><%= h.snippet || '—' %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

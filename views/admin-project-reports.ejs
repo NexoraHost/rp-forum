@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= project.name %> - Spieler-Meldungen</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body>
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1><%= project.name %> - Spieler-Meldungen</h1>
+        <p>Hier siehst du alle eingegangenen Meldungen für dieses Projekt und kannst sie als bearbeitet markieren.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="/admin/project/<%= project.slug %>" class="button gray">Zurück</a>
+      <a href="/forum/<%= project.slug %>" class="button gray">Projekt ansehen</a>
+      <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+<button type="submit" class="button gray">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'reports', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+
+  <div class="card admin-card">
+    <h2>Spieler-Meldungen</h2>
+    <p class="project-meta">Alle Beschwerden, einschließlich Bilder und Videos, die Spieler eingereicht haben.</p>
+
+    <% if (reports.length === 0) { %>
+      <p>Es sind noch keine Meldungen eingegangen.</p>
+    <% } else { %>
+      <ul class="thread-list">
+        <% reports.forEach(report => { %>
+          <li class="thread-card">
+            <div class="thread-header">
+              <div>
+                <h2><%= report.player_name %></h2>
+                <p class="thread-meta">Gemeldet von <strong><%= report.reporter_name || 'Unbekannt' %></strong> am <%= report.created_at %></p>
+              </div>
+              <div class="status-pill <%= report.status === 'closed' ? 'closed' : '' %>"><%= report.status === 'closed' ? 'Bearbeitet' : 'Offen' %></div>
+            </div>
+            <p class="post-body"><%- formatPlainText(report.reason) %></p>
+            <% if (report.attachments.length > 0) { %>
+              <%- include('partials/report-attachments', { attachments: report.attachments }) %>
+            <% } %>
+            <div class="button-row">
+              <a href="/admin/project/<%= project.slug %>/reports/<%= report.id %>" class="button gray">Details</a>
+              <% if (report.status !== 'closed') { %>
+                <form action="/admin/project/<%= project.slug %>/reports/<%= report.id %>/resolve" method="post" style="display:inline; margin-left: 10px;">
+      <%- include('partials/csrf-field') %>
+                  <button type="submit" class="button">Schließen</button>
+                </form>
+              <% } else { %>
+                <form action="/admin/project/<%= project.slug %>/reports/<%= report.id %>/reopen" method="post" style="display:inline; margin-left: 10px;">
+      <%- include('partials/csrf-field') %>
+                  <button type="submit" class="button">Wieder öffnen</button>
+                </form>
+              <% } %>
+              <form action="/admin/project/<%= project.slug %>/reports/<%= report.id %>/delete" method="post" style="display:inline; margin-left: 10px;">
+      <%- include('partials/csrf-field') %>
+                <button type="submit" class="button gray">Löschen</button>
+              </form>
+            </div>
+            <% if (report.status === 'closed' && report.reviewer_name) { %>
+              <p class="project-meta">Bearbeitet von <strong><%= report.reviewer_name %></strong> am <%= report.reviewed_at %></p>
+            <% } %>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

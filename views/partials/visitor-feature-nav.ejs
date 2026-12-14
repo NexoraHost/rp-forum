@@ -1,0 +1,54 @@
+<% if (typeof visitorNav !== 'undefined' && visitorNav && visitorNav.show) { %>
+  <nav class="visitor-feature-nav" aria-label="Forum-Funktionen">
+    <% if (Array.isArray(visitorNav.items) && visitorNav.items.length) { %>
+      <% visitorNav.items.forEach(item => { %>
+        <a class="button<%= item.gray ? ' gray' : '' %><%= typeof activeVisitorNav !== 'undefined' && activeVisitorNav === item.activeKey ? ' active-nav' : '' %>" href="<%= item.href %>">
+          <%= item.label %>
+          <% if (item.badge) { %>
+            <span class="status-badge active" style="margin-left:6px;font-size:0.7rem;"><%= item.badge %></span>
+          <% } %>
+        </a>
+        <% if (item.extra) { %>
+          <a class="button<%= item.extra.gray ? ' gray' : '' %><%= typeof activeVisitorNav !== 'undefined' && activeVisitorNav === item.extra.activeKey ? ' active-nav' : '' %>" href="<%= item.extra.href %>"><%= item.extra.label %></a>
+        <% } %>
+      <% }) %>
+    <% } else { %>
+      <% if (visitorNav.vehicleFeatureVisible) { %>
+        <a class="button<%= typeof activeVisitorNav !== 'undefined' && activeVisitorNav === 'vehicles' ? ' active-nav' : '' %>" href="<%= visitorNav.vehicleUrl %>">Fahrzeug-Anmeldung <span class="status-badge active" style="margin-left:6px;font-size:0.7rem;">Aktiv</span></a>
+      <% } %>
+      <% if (visitorNav.einsatzberichteFeatureVisible) { %>
+        <a class="button<%= typeof activeVisitorNav !== 'undefined' && activeVisitorNav === 'einsatzberichte' ? ' active-nav' : '' %>" href="<%= visitorNav.einsatzberichteUrl %>">Einsatzberichte</a>
+        <% if (visitorNav.canCreateEinsatzberichte) { %>
+          <a class="button gray<%= typeof activeVisitorNav !== 'undefined' && activeVisitorNav === 'einsatzbericht-neu' ? ' active-nav' : '' %>" href="<%= visitorNav.einsatzberichteUrl %>/neu">Bericht schreiben</a>
+        <% } %>
+      <% } %>
+      <% if (visitorNav.serverStatusFeatureVisible) { %>
+        <a class="button<%= typeof activeVisitorNav !== 'undefined' && activeVisitorNav === 'server-status' ? ' active-nav' : '' %>" href="<%= visitorNav.serverStatusUrl %>">Server-Status</a>
+      <% } %>
+      <% if (visitorNav.featureRequestsFeatureVisible) { %>
+        <a class="button<%= typeof activeVisitorNav !== 'undefined' && activeVisitorNav === 'feature-requests' ? ' active-nav' : '' %>" href="<%= visitorNav.featureRequestsUrl %>">Feature Requests</a>
+      <% } %>
+      <% if (visitorNav.docsFeatureVisible) { %>
+        <a class="button<%= typeof activeVisitorNav !== 'undefined' && activeVisitorNav === 'docs' ? ' active-nav' : '' %>" href="<%= visitorNav.docsUrl %>">Dokumentation</a>
+      <% } %>
+      <% if (visitorNav.applicationsFeatureVisible) { %>
+        <a class="button<%= typeof activeVisitorNav !== 'undefined' && activeVisitorNav === 'applications' ? ' active-nav' : '' %>" href="<%= visitorNav.applicationsUrl %>">Bewerbung</a>
+      <% } %>
+      <% if (visitorNav.pollsFeatureVisible) { %>
+        <a class="button<%= typeof activeVisitorNav !== 'undefined' && activeVisitorNav === 'polls' ? ' active-nav' : '' %>" href="<%= visitorNav.pollsUrl %>">Umfragen</a>
+      <% } %>
+      <% if (visitorNav.eventsFeatureVisible) { %>
+        <a class="button<%= typeof activeVisitorNav !== 'undefined' && activeVisitorNav === 'events' ? ' active-nav' : '' %>" href="<%= visitorNav.eventsUrl %>">Events</a>
+      <% } %>
+      <% if (visitorNav.akteFeatureVisible) { %>
+        <a class="button<%= typeof activeVisitorNav !== 'undefined' && activeVisitorNav === 'akte' ? ' active-nav' : '' %>" href="<%= visitorNav.akteUrl %>">Meine Akte</a>
+      <% } %>
+      <% if (visitorNav.bescheideFeatureVisible) { %>
+        <a class="button<%= typeof activeVisitorNav !== 'undefined' && activeVisitorNav === 'bescheide' ? ' active-nav' : '' %>" href="<%= visitorNav.bescheideUrl %>">Bescheide</a>
+      <% } %>
+      <% if (currentUser && visitorNav.reportUrl) { %>
+        <a class="button gray<%= typeof activeVisitorNav !== 'undefined' && activeVisitorNav === 'report' ? ' active-nav' : '' %>" href="<%= visitorNav.reportUrl %>">Spieler melden</a>
+      <% } %>
+    <% } %>
+  </nav>
+<% } %>

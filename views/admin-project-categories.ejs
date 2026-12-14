@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= project.name %> - Forum-Struktur</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <style>
+    .category-sublist { list-style: none; margin: 8px 0 0 28px; padding: 0; display: grid; gap: 8px; }
+    .category-sublist .draggable-item { border-left: 3px solid var(--accent, #a855f7); }
+    .category-move-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+    .category-move-form select { max-width: 220px; padding: 6px 10px; border-radius: 8px; }
+    .section-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; margin: 20px 0 8px; }
+    .admin-thread-list { display: grid; gap: 10px; margin-top: 12px; }
+    .admin-thread-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .admin-thread-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1><%= project.name %> - Forum-Struktur</h1>
+        <p>Erstelle Hauptbereiche und Unterbereiche, verschiebe sie per Drag & Drop oder weise sie einem anderen Bereich zu.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="/admin" class="button gray">Zurück</a>
+      <a href="/forum/<%= project.slug %>" class="button">Projekt ansehen</a>
+      <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+<button type="submit" class="button gray">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'categories', projectAdmin }) %>
+
+  <div class="card admin-card">
+    <h2>Forum-Bereiche</h2>
+    <% if (!topLevel || topLevel.length === 0) { %>
+      <p>Keine Bereiche vorhanden. Lege unten einen Hauptbereich an.</p>
+    <% } else { %>
+      <p class="project-meta">Ziehe Einträge innerhalb einer Ebene, um die Reihenfolge zu ändern.</p>
+      <% topLevel.forEach(parent => { %>
+        <% const children = (categoryTree && categoryTree[parent.id]) ? categoryTree[parent.id] : []; %>
+        <p class="section-label">Hauptbereich</p>
+        <ul class="category-list category-order-list" data-parent-id="">
+          <li class="project-card draggable-item" draggable="true" data-category-id="<%= parent.id %>">
+            <div class="category-card-content">
+              <span class="drag-handle" title="Verschieben">☰</span>
+              <div>
+                <h3><a href="/forum/<%= project.slug %>/category/<%= parent.slug %>"><%= parent.title %></a></h3>
+                <p class="project-meta"><%= parent.description %></p>
+                <p class="project-meta">Slug: <strong><%= parent.slug %></strong>
+                  <% if (parent.write_mode === 'admin_only') { %> • <strong>Nur Admins</strong><% } %>
+                </p>
+              </div>
+            </div>
+            <div class="category-actions">
+              <a class="button" href="/admin/project/<%= project.slug %>/category/<%= parent.id %>/edit">Bearbeiten</a>
+              <form action="/admin/project/<%= project.slug %>/category/<%= parent.id %>/delete" method="post" onsubmit="return confirm('Bereich wirklich löschen?');">
+      <%- include('partials/csrf-field') %>
+                <button type="submit" class="button gray">Löschen</button>
+              </form>
+            </div>
+          </li>
+        </ul>
+        <% if (children.length) { %>
+          <p class="section-label">Unterbereiche von „<%= parent.title %>“</p>
+          <ul class="category-list category-sublist category-order-list" data-parent-id="<%= parent.id %>">
+            <% children.forEach(child => { %>
+              <li class="project-card draggable-item" draggable="true" data-category-id="<%= child.id %>">
+                <div class="category-card-content">
+                  <span class="drag-handle" title="Verschieben">☰</span>
+                  <div>
+                    <h3><a href="/forum/<%= project.slug %>/category/<%= child.slug %>"><%= child.title %></a></h3>
+                    <p class="project-meta"><%= child.description %></p>
+                    <p class="project-meta">Slug: <strong><%= child.slug %></strong>
+                      <% if (child.write_mode === 'admin_only') { %> • <strong>Nur Admins</strong><% } %>
+                    </p>
+                  </div>
+                </div>
+                <div class="category-actions">
+                  <a class="button" href="/admin/project/<%= project.slug %>/category/<%= child.id %>/edit">Bearbeiten</a>
+                  <form action="/admin/project/<%= project.slug %>/category/<%= child.id %>/delete" method="post" onsubmit="return confirm('Unterbereich wirklich löschen?');">
+      <%- include('partials/csrf-field') %>
+                    <button type="submit" class="button gray">Löschen</button>
+                  </form>
+                  <form class="category-move-form" action="/admin/project/<%= project.slug %>/category/<%= child.id %>/move" method="post">
+      <%- include('partials/csrf-field') %>
+                    <select name="parent_id" aria-label="Verschieben nach">
+                      <option value="">— Hauptebene —</option>
+                      <% topLevel.forEach(opt => { if (opt.id !== child.id) { %>
+                        <option value="<%= opt.id %>" <%= opt.id === parent.id ? 'selected' : '' %>><%= opt.title %></option>
+                      <% } }) %>
+                    </select>
+                    <button type="submit" class="button gray small">Verschieben</button>
+                  </form>
+                </div>
+              </li>
+            <% }) %>
+          </ul>
+        <% } %>
+      <% }) %>
+      <div class="category-order-status project-meta" style="margin-top: 12px;"></div>
+    <% } %>
+  </div>
+
+  <div class="card admin-card">
+    <h2>Neuen Bereich anlegen</h2>
+    <form action="/admin/project/<%= project.slug %>/category/new" method="post">
+      <%- include('partials/csrf-field') %>
+      <label for="parent_id">Ebene</label>
+      <select id="parent_id" name="parent_id">
+        <option value="">Hauptbereich (oberste Ebene)</option>
+        <% (topLevel || []).forEach(parent => { %>
+          <option value="<%= parent.id %>">Unterbereich von: <%= parent.title %></option>
+        <% }) %>
+      </select>
+      <label for="title">Titel</label>
+      <input id="title" name="title" type="text" placeholder="z.B. Ankündigungen" required>
+      <label for="slug">Slug</label>
+      <input id="slug" name="slug" type="text" placeholder="z.B. ankundigungen" required>
+      <label for="description">Beschreibung</label>
+      <textarea id="description" name="description" placeholder="Kurzbeschreibung"></textarea>
+      <label for="write_mode">Schreibrechte</label>
+      <select id="write_mode" name="write_mode">
+        <option value="all">Alle Mitglieder dürfen schreiben</option>
+        <option value="admin_only">Nur Admins dürfen schreiben (z. B. Regeln)</option>
+      </select>
+      <button type="submit" class="button">Bereich erstellen</button>
+    </form>
+  </div>
+
+  <div class="card admin-card">
+    <h2>Threads verwalten</h2>
+    <p class="project-meta">Bearbeite oder lösche bestehende Threads im Forum.</p>
+    <% if (!threads || threads.length === 0) { %>
+      <p>Es sind noch keine Threads vorhanden.</p>
+    <% } else { %>
+      <div class="admin-thread-list">
+        <% threads.forEach(thread => { %>
+          <div class="admin-thread-item">
+            <div>
+              <strong>
+                <% if (thread.is_pinned) { %><span class="meta-pill">Angepinnt</span> <% } %>
+                <% if (thread.write_mode === 'admin_only') { %><span class="meta-pill">Nur Admins</span> <% } %>
+                <%= thread.title %>
+              </strong>
+              <p class="project-meta">
+                <%= thread.category_title %> • <%= thread.reply_count %> Antworten
+                <% if (thread.author_name) { %> • von <%= thread.author_name %><% } %>
+              </p>
+            </div>
+            <div class="admin-thread-actions">
+              <a class="button gray small" href="/thread/<%= thread.id %>" target="_blank" rel="noreferrer">Ansehen</a>
+              <a class="button gray small" href="/admin/project/<%= project.slug %>/thread/<%= thread.id %>/edit">Bearbeiten</a>
+              <form action="/admin/project/<%= project.slug %>/thread/<%= thread.id %>/delete" method="post" onsubmit="return confirm('Diesen Thread wirklich löschen? Alle Antworten werden ebenfalls entfernt.');">
+                <%- include('partials/csrf-field') %>
+                <button type="submit" class="button danger small">Löschen</button>
+              </form>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="card admin-card">
+    <h2>Haupt-Thread erstellen</h2>
+    <p class="project-meta">Erstelle einen festen Admin-Thread – optional mit neuem Hauptbereich auf oberster Ebene, nicht nur in Unterbereichen.</p>
+    <form action="/admin/project/<%= project.slug %>/main-thread" method="post" id="admin-thread-form">
+      <%- include('partials/csrf-field') %>
+      <label for="thread_placement">Wo soll der Thread erscheinen?</label>
+      <select id="thread_placement" name="thread_placement">
+        <option value="new_main">Neuer Hauptbereich (oberste Ebene)</option>
+        <option value="existing">In bestehendem Bereich</option>
+      </select>
+
+      <div id="new-main-fields">
+        <label for="category_title">Name des Hauptbereichs</label>
+        <input id="category_title" name="category_title" type="text" placeholder="z.B. Regeln">
+        <label for="category_slug">Slug des Hauptbereichs</label>
+        <input id="category_slug" name="category_slug" type="text" placeholder="z.B. regeln">
+        <label for="category_description">Beschreibung des Hauptbereichs</label>
+        <textarea id="category_description" name="category_description" rows="2" placeholder="Kurzbeschreibung für die Kategorie"></textarea>
+        <label for="new_main_write_mode">Schreibrechte im Hauptbereich</label>
+        <select id="new_main_write_mode" name="write_mode">
+          <option value="admin_only" selected>Nur Admins dürfen schreiben</option>
+          <option value="all">Alle Mitglieder dürfen schreiben</option>
+        </select>
+      </div>
+
+      <div id="existing-category-fields" style="display:none;">
+        <label for="thread_category_id">Bereich</label>
+        <select id="thread_category_id" name="category_id">
+          <% if (topLevel && topLevel.length) { %>
+            <optgroup label="Hauptbereiche">
+              <% topLevel.forEach(cat => { %>
+                <option value="<%= cat.id %>"><%= cat.title %> (<%= cat.slug %>)</option>
+              <% }) %>
+            </optgroup>
+          <% } %>
+          <% (topLevel || []).forEach(parent => { %>
+            <% const children = (categoryTree && categoryTree[parent.id]) ? categoryTree[parent.id] : []; %>
+            <% if (children.length) { %>
+              <optgroup label="Unterbereiche: <%= parent.title %>">
+                <% children.forEach(child => { %>
+                  <option value="<%= child.id %>"><%= child.title %> (<%= child.slug %>)</option>
+                <% }) %>
+              </optgroup>
+            <% } %>
+          <% }) %>
+        </select>
+      </div>
+
+      <label for="thread_title">Thread-Titel</label>
+      <input id="thread_title" name="title" type="text" placeholder="z.B. Server-Regeln" required>
+      <label for="thread_content">Thread-Inhalt</label>
+      <textarea id="thread_content" name="content" rows="8" placeholder="Regeln, Hinweise, Ankündigungen …" required></textarea>
+      <label>
+        <input type="checkbox" name="admin_only" value="1" checked>
+        Nur Admins dürfen in diesem Thread schreiben
+      </label>
+      <label>
+        <input type="checkbox" name="is_pinned" value="1" checked>
+        Thread oben anpinnen
+      </label>
+      <button type="submit" class="button">Haupt-Thread erstellen</button>
+    </form>
+  </div>
+</div>
+<script>
+(function() {
+  const placement = document.getElementById('thread_placement');
+  const newMainFields = document.getElementById('new-main-fields');
+  const existingFields = document.getElementById('existing-category-fields');
+  const categoryTitle = document.getElementById('category_title');
+  const categorySlug = document.getElementById('category_slug');
+  const categorySelect = document.getElementById('thread_category_id');
+
+  function syncPlacementFields() {
+    const isNewMain = placement.value === 'new_main';
+    newMainFields.style.display = isNewMain ? 'block' : 'none';
+    existingFields.style.display = isNewMain ? 'none' : 'block';
+    categoryTitle.required = isNewMain;
+    categorySlug.required = isNewMain;
+    if (categorySelect) categorySelect.required = !isNewMain;
+  }
+
+  placement.addEventListener('change', syncPlacementFields);
+  syncPlacementFields();
+})();
+</script>
+<script>
+(function() {
+  const projectSlug = '<%= project.slug %>';
+  const csrfToken = '<%= typeof csrfToken !== "undefined" ? csrfToken : "" %>';
+  const statusEl = document.querySelector('.category-order-status');
+
+  function updateStatus(text, isError) {
+    if (!statusEl) return;
+    statusEl.textContent = text;
+    statusEl.style.color = isError ? '#f87171' : 'var(--muted)';
+  }
+
+  document.querySelectorAll('.category-order-list').forEach(list => {
+    let draggedItem = null;
+    const parentId = list.dataset.parentId || null;
+
+    list.querySelectorAll('.draggable-item').forEach(item => {
+      item.addEventListener('dragstart', () => {
+        draggedItem = item;
+        item.classList.add('dragging');
+      });
+      item.addEventListener('dragend', () => {
+        draggedItem = null;
+        item.classList.remove('dragging');
+      });
+      item.addEventListener('dragover', event => {
+        event.preventDefault();
+        item.classList.add('drag-over');
+      });
+      item.addEventListener('dragleave', () => item.classList.remove('drag-over'));
+      item.addEventListener('drop', event => {
+        event.preventDefault();
+        item.classList.remove('drag-over');
+        if (!draggedItem || draggedItem === item) return;
+        const bounding = item.getBoundingClientRect();
+        const offset = event.clientY - bounding.top;
+        list.insertBefore(draggedItem, offset < bounding.height / 2 ? item : item.nextSibling);
+        saveOrder(list, parentId);
+      });
+    });
+  });
+
+  function saveOrder(list, parentId) {
+    const order = Array.from(list.querySelectorAll('.draggable-item')).map(el => el.dataset.categoryId).join(',');
+    fetch(`/admin/project/${projectSlug}/categories/reorder`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken
+      },
+      body: JSON.stringify({ order, parent_id: parentId })
+    }).then(r => {
+      if (!r.ok) throw new Error('fail');
+      return r.json();
+    }).then(() => updateStatus('Reihenfolge gespeichert.'))
+      .catch(() => updateStatus('Reihenfolge konnte nicht gespeichert werden.', true));
+  }
+})();
+</script>
+</body>
+</html>

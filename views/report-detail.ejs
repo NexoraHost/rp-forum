@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report #<%= report.id %> - <%= report.project_name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<body>
+<div class="wrapper">
+  <% const isCustomDomainView = typeof isCustomDomain !== 'undefined' ? !!isCustomDomain : (typeof customDomainProject !== 'undefined' && customDomainProject); %>
+  <% const backUrl = typeof homePath !== 'undefined'
+    ? homePath
+    : (isCustomDomainView ? '/' : (report.project_slug ? '/forum/' + report.project_slug : '/forum')); %>
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1>Report #<%= report.id %> - <%= report.project_name %></h1>
+        <p class="thread-meta">Status: <strong><%= report.status === 'closed' ? 'Geschlossen' : 'Offen' %></strong></p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= backUrl %>" class="button gray">Zurück</a>
+      <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+<button type="submit" class="button gray">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: 'report' }) %>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <div class="card report-card">
+    <h2>Report-Details</h2>
+    <p class="project-meta">Gemeldet von <strong><%= report.reporter_name %></strong> für Spieler <strong><%= report.player_name %></strong> am <%= report.created_at %></p>
+    <p class="post-body"><%- formatPlainText(report.reason) %></p>
+    <% if (report.attachments) { %>
+      <%- include('partials/report-attachments', { attachments: report.attachments }) %>
+    <% } %>
+  </div>
+
+  <div class="card report-chat">
+    <h2>Chat-Verlauf</h2>
+    <% if (messages.length === 0) { %>
+      <p class="thread-meta">Keine weiteren Nachrichten vorhanden.</p>
+    <% } else { %>
+      <% messages.forEach(message => { %>
+        <div class="chat-message <%= message.user_id === report.reporter_id ? 'reporter' : 'admin' %>">
+          <div class="chat-header">
+            <span><strong><%= message.author || 'Unbekannt' %></strong></span>
+            <span class="post-meta"><%= message.created_at %></span>
+            <% if (canManageReports) { %>
+              <form action="/report/<%= report.id %>/messages/<%= message.id %>/delete" method="post" style="margin-left: auto;" onsubmit="return confirm('Diese Nachricht wirklich löschen?');">
+                <%- include('partials/csrf-field') %>
+                <button type="submit" class="button gray small">Löschen</button>
+              </form>
+            <% } %>
+          </div>
+          <div class="chat-body"><%- formatPlainText(message.content) %></div>
+        </div>
+      <% }); %>
+    <% } %>
+  </div>
+
+  <% if (report.status !== 'closed' || canManageReports) { %>
+    <div class="card form-card">
+      <h2>Nachricht hinzufügen</h2>
+      <form action="/report/<%= report.id %>/comment" method="post">
+      <%- include('partials/csrf-field') %>
+        <label for="content">Nachricht</label>
+        <textarea id="content" name="content" required></textarea>
+        <button type="submit" class="button">Absenden</button>
+      </form>
+    </div>
+  <% } %>
+</div>
+</body>
+</html>

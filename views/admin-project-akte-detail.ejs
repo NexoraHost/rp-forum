@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Akte - <%= akte.ic_name || akte.account_name %> - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body>
+<div class="wrapper admin-wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <h1>Akte</h1>
+      <p><%= akte.ic_name || akte.account_name %> · <%= project.name %></p>
+    </div>
+    <div class="top-nav">
+      <a href="/admin/project/<%= project.slug %>/akten/pdf-vorlage" class="button gray">PDF-Vorlage</a>
+      <a href="/admin/project/<%= project.slug %>/akten/katalog" class="button gray">Bußgeldkatalog</a>
+      <a href="/admin/project/<%= project.slug %>/akten" class="button gray">Zur Übersicht</a>
+    </div>
+  </header>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'akten', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+
+  <div class="card admin-card">
+    <p class="thread-meta">
+      Account: <strong><%= akte.account_name || '—' %></strong>
+      <% if (akte.account_email) { %> · <%= akte.account_email %><% } %>
+      · Mitglied: <%= akte.member_status === 'confirmed' ? 'Bestätigt' : (akte.member_status === 'pending' ? 'Ausstehend' : '—') %>
+    </p>
+
+    <% if (canManageAkten) { %>
+      <form action="/admin/project/<%= project.slug %>/akten/<%= akte.id %>" method="post" style="display:grid;gap:10px;max-width:520px;margin:16px 0 24px;">
+        <%- include('partials/csrf-field') %>
+        <label for="ic_name">IC-Name</label>
+        <input id="ic_name" name="ic_name" type="text" maxlength="120" value="<%= akte.ic_name || '' %>" placeholder="z. B. Max Mustermann">
+        <label for="ic_birthdate">Geburtsdatum</label>
+        <input id="ic_birthdate" name="ic_birthdate" type="text" inputmode="numeric"
+               value="<%= (akte.ic_birthdate_display || akte.ic_birthdate) ? formatIcBirthdateDisplay(akte.ic_birthdate_display || akte.ic_birthdate) : '' %>"
+               placeholder="TT.MM.JJJJ">
+        <p class="thread-meta"><%= project.birthdate_mode === 'real' ? 'Echtes Geburtsdatum' : (project.birthdate_mode === 'ic' || project.ic_birthdate_enabled ? 'IC-Geburtsdatum' : 'Geburtsdatum') %> (TT.MM.JJJJ)</p>
+        <label for="status">Akten-Status</label>
+        <select id="status" name="status">
+          <% Object.keys(statusLabels).forEach(function(key) { %>
+            <option value="<%= key %>" <%= akte.status === key ? 'selected' : '' %>><%= statusLabels[key] %></option>
+          <% }) %>
+        </select>
+        <button type="submit" class="button">Akte speichern</button>
+      </form>
+    <% } else { %>
+      <p><strong>IC-Name:</strong> <%= akte.ic_name || '—' %>
+        · <strong>Geburtsdatum:</strong> <%= (akte.ic_birthdate_display || akte.ic_birthdate) ? formatIcBirthdateDisplay(akte.ic_birthdate_display || akte.ic_birthdate) : '—' %>
+        · <strong>Status:</strong> <%= statusLabels[akte.status] || akte.status %></p>
+    <% } %>
+
+    <h2>Einträge</h2>
+    <% if (canManageAkten) { %>
+      <form id="akte-entry-add-form" action="/admin/project/<%= project.slug %>/akten/<%= akte.id %>/entries" method="post" enctype="multipart/form-data" style="display:grid;gap:10px;max-width:640px;margin:12px 0 28px;">
+        <%- include('partials/csrf-field') %>
+        <% if (typeof penaltyCatalog !== 'undefined' && penaltyCatalog && penaltyCatalog.length) { %>
+          <label for="penalty-catalog-select">Aus Bußgeldkatalog übernehmen (optional)</label>
+          <select id="penalty-catalog-select">
+            <option value="">— Eigene Strafe / freier Eintrag —</option>
+            <% penaltyCatalog.forEach(function(item) { %>
+              <option value="<%= item.id %>"><%= item.title %><%= item.meta ? ' · ' + item.meta : '' %></option>
+            <% }) %>
+          </select>
+          <p class="thread-meta">Auswahl füllt Typ „Strafe“ sowie Titel, Meta und Beschreibung — du kannst danach alles noch anpassen.</p>
+          <script type="application/json" id="penalty-catalog-data"><%- JSON.stringify((penaltyCatalog || []).map(function(item) {
+            return { id: item.id, title: item.title || '', meta: item.meta || '', body: item.body || '' };
+          })).replace(/</g, '\\u003c') %></script>
+        <% } else { %>
+          <p class="thread-meta">Noch kein Bußgeldkatalog — <a href="/admin/project/<%= project.slug %>/akten/katalog">jetzt anlegen</a>, oder einfach frei eintragen.</p>
+        <% } %>
+        <label for="entry_type">Typ</label>
+        <select id="entry_type" name="entry_type">
+          <% entryTypes.forEach(function(type) { %>
+            <option value="<%= type %>"><%= entryTypeLabels[type] %></option>
+          <% }) %>
+        </select>
+        <label for="title">Titel</label>
+        <input id="title" name="title" type="text" maxlength="200" placeholder="z. B. Fahrzeugklasse B / Bußgeld 1500$">
+        <label for="meta">Meta (Klasse, Betrag, Kennzeichen …)</label>
+        <input id="meta" name="meta" type="text" maxlength="500" placeholder="Freitext für RP-Details">
+        <label for="body">Beschreibung</label>
+        <textarea id="body" name="body" rows="4" maxlength="5000" placeholder="Details zum Eintrag"></textarea>
+        <%- include('partials/akte-image-upload', {
+          existingAttachments: [],
+          maxAttachments: typeof maxAkteAttachments !== 'undefined' ? maxAkteAttachments : 4,
+          inputId: 'akte-attachments-new'
+        }) %>
+        <button type="submit" class="button">Eintrag hinzufügen</button>
+      </form>
+      <% if (typeof penaltyCatalog !== 'undefined' && penaltyCatalog && penaltyCatalog.length) { %>
+        <script>
+          (function () {
+            var select = document.getElementById('penalty-catalog-select');
+            var dataEl = document.getElementById('penalty-catalog-data');
+            if (!select || !dataEl) return;
+            var catalog = [];
+            try { catalog = JSON.parse(dataEl.textContent || '[]'); } catch (e) { catalog = []; }
+            var byId = {};
+            catalog.forEach(function (item) { byId[String(item.id)] = item; });
+            select.addEventListener('change', function () {
+              var item = byId[String(select.value)];
+              if (!item) return;
+              var typeField = document.getElementById('entry_type');
+              var titleField = document.getElementById('title');
+              var metaField = document.getElementById('meta');
+              var bodyField = document.getElementById('body');
+              if (typeField) typeField.value = 'penalty';
+              if (titleField) titleField.value = item.title || '';
+              if (metaField) metaField.value = item.meta || '';
+              if (bodyField) bodyField.value = item.body || '';
+            });
+          })();
+        </script>
+      <% } %>
+    <% } %>
+
+    <% if (!entries || entries.length === 0) { %>
+      <p class="thread-meta">Noch keine Einträge in dieser Akte.</p>
+    <% } else { %>
+      <% entries.forEach(function(entry) { %>
+        <div style="border-top:1px solid var(--border,#333);padding:16px 0;">
+          <p class="thread-meta">
+            <span class="status-badge <%= entry.is_active ? 'active' : 'disabled' %>"><%= entry.is_active ? 'Aktiv' : 'Erledigt' %></span>
+            · <%= entryTypeLabels[entry.entry_type] || entry.entry_type %>
+            · <%= new Date(entry.created_at).toLocaleString('de-DE') %>
+            <% if (entry.author_name) { %> · von <%= entry.author_name %><% } %>
+          </p>
+          <% if (canManageAkten) { %>
+            <form action="/admin/project/<%= project.slug %>/akten/<%= akte.id %>/entries/<%= entry.id %>" method="post" enctype="multipart/form-data" style="display:grid;gap:8px;max-width:640px;">
+              <%- include('partials/csrf-field') %>
+              <label>Typ</label>
+              <select name="entry_type">
+                <% entryTypes.forEach(function(type) { %>
+                  <option value="<%= type %>" <%= entry.entry_type === type ? 'selected' : '' %>><%= entryTypeLabels[type] %></option>
+                <% }) %>
+              </select>
+              <label>Titel</label>
+              <input name="title" type="text" maxlength="200" value="<%= entry.title || '' %>">
+              <label>Meta</label>
+              <input name="meta" type="text" maxlength="500" value="<%= entry.meta || '' %>">
+              <label>Beschreibung</label>
+              <textarea name="body" rows="3" maxlength="5000"><%= entry.body || '' %></textarea>
+              <%- include('partials/akte-image-upload', {
+                existingAttachments: entry.attachmentList || [],
+                maxAttachments: typeof maxAkteAttachments !== 'undefined' ? maxAkteAttachments : 4,
+                inputId: 'akte-attachments-' + entry.id
+              }) %>
+              <label>Status</label>
+              <select name="is_active">
+                <option value="1" <%= entry.is_active ? 'selected' : '' %>>Aktiv / offen</option>
+                <option value="0" <%= !entry.is_active ? 'selected' : '' %>>Erledigt / inaktiv</option>
+              </select>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="submit" class="button">Speichern</button>
+                <% if (entry.entry_type === 'penalty') { %>
+                  <a class="button gray" href="/admin/project/<%= project.slug %>/akten/<%= akte.id %>/entries/<%= entry.id %>/strafbescheid" target="_blank" rel="noreferrer">Vorschau</a>
+                  <a class="button gray" href="/admin/project/<%= project.slug %>/akten/<%= akte.id %>/entries/<%= entry.id %>/strafbescheid.pdf">PDF herunterladen</a>
+                <% } %>
+              </div>
+            </form>
+            <% if (canManageAkten && entry.entry_type === 'penalty') { %>
+              <div style="margin-top:12px;padding:12px;border-radius:12px;border:1px solid rgba(148,163,184,0.22);display:grid;gap:10px;max-width:640px;">
+                <p class="thread-meta" style="margin:0;">
+                  <strong>Versand an Account:</strong>
+                  <% if (entry.pdf_sent_at) { %>
+                    gesendet am <%= entry.pdf_sent_at %><% if (entry.pdf_sent_by_name) { %> von <%= entry.pdf_sent_by_name %><% } %>
+                    · <% if (entry.pdf_read_at) { %>gelesen <%= entry.pdf_read_at %><% } else { %>noch nicht gelesen<% } %>
+                  <% } else { %>
+                    noch nicht an den Spieler-Account gesendet (kein E-Mail-Versand)
+                  <% } %>
+                </p>
+                <form action="/admin/project/<%= project.slug %>/akten/<%= akte.id %>/entries/<%= entry.id %>/send-pdf" method="post" style="margin:0;">
+                  <%- include('partials/csrf-field') %>
+                  <button type="submit" class="button"><%= entry.pdf_sent_at ? 'Erneut an Account senden' : 'An Spieler-Account senden' %></button>
+                </form>
+                <form action="/admin/project/<%= project.slug %>/akten/<%= akte.id %>/entries/<%= entry.id %>/zahlung" method="post" style="display:grid;gap:8px;margin:0;">
+                  <%- include('partials/csrf-field') %>
+                  <label>Zahlung (RP)</label>
+                  <select name="payment_status">
+                    <option value="unpaid" <%= (entry.payment_status || 'unpaid') === 'unpaid' ? 'selected' : '' %>>Offen / nicht bezahlt</option>
+                    <option value="paid" <%= entry.payment_status === 'paid' ? 'selected' : '' %>>Bezahlt</option>
+                    <option value="waived" <%= entry.payment_status === 'waived' ? 'selected' : '' %>>Erlassen</option>
+                  </select>
+                  <label>Bezahlt / erlassen am</label>
+                  <input name="paid_at" type="datetime-local" value="<%= entry.paid_at ? String(entry.paid_at).replace(' ', 'T').slice(0, 16) : '' %>">
+                  <label>Notiz zur Zahlung (RP)</label>
+                  <input name="paid_note" type="text" maxlength="400" value="<%= entry.paid_note || '' %>" placeholder="z. B. Bar an der Wache, Überweisung IC">
+                  <p class="thread-meta" style="margin:0;">
+                    Aktuell: <strong><%= typeof formatAktePaymentLabel === 'function' ? formatAktePaymentLabel(entry) : (entry.payment_status || 'unpaid') %></strong>
+                    <% if (entry.paid_by_name) { %> · erfasst von <%= entry.paid_by_name %><% } %>
+                  </p>
+                  <button type="submit" class="button">Zahlung speichern</button>
+                </form>
+              </div>
+            <% } %>
+            <form action="/admin/project/<%= project.slug %>/akten/<%= akte.id %>/entries/<%= entry.id %>/delete" method="post" style="margin-top:8px;" onsubmit="return confirm('Eintrag wirklich löschen?');">
+              <%- include('partials/csrf-field') %>
+              <button type="submit" class="button gray">Löschen</button>
+            </form>
+          <% } else { %>
+            <% if (entry.title) { %><h3 style="margin:4px 0;"><%= entry.title %></h3><% } %>
+            <% if (entry.meta) { %><p><strong>Meta:</strong> <%= entry.meta %></p><% } %>
+            <% if (entry.body) { %><p class="preserve-lines"><%- typeof formatPlainText === 'function' ? formatPlainText(entry.body) : entry.body %></p><% } %>
+            <% if (entry.attachmentList && entry.attachmentList.length) { %>
+              <div class="attachment-preview report-attachments" style="margin-top:10px;">
+                <% entry.attachmentList.forEach(function(attachment, index) { %>
+                  <a class="report-media-item" href="<%= attachment %>" target="_blank" rel="noreferrer">
+                    <img class="report-media-compact" src="<%= attachment %>" alt="Aktenbild <%= index + 1 %>">
+                  </a>
+                <% }) %>
+              </div>
+            <% } %>
+            <% if (entry.entry_type === 'penalty') { %>
+              <p style="margin-top:10px;">
+                <a class="button gray small" href="/admin/project/<%= project.slug %>/akten/<%= akte.id %>/entries/<%= entry.id %>/strafbescheid" target="_blank" rel="noreferrer">Vorschau</a>
+                <a class="button small" href="/admin/project/<%= project.slug %>/akten/<%= akte.id %>/entries/<%= entry.id %>/strafbescheid.pdf">PDF</a>
+              </p>
+              <p class="thread-meta">
+                <%= typeof formatAktePaymentLabel === 'function' ? formatAktePaymentLabel(entry) : '' %>
+                <% if (entry.pdf_sent_at) { %> · an Account <%= entry.pdf_sent_at %><% } %>
+              </p>
+            <% } %>
+          <% } %>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

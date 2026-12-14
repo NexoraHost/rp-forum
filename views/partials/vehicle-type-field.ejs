@@ -1,0 +1,42 @@
+<%#
+  Combobox: vorgefertigte Typen per Dropdown wählen, weiterhin frei eintippbar.
+  Locals: fieldId, fieldName (default vehicle_type), value, vehicleTypePresets, required
+%>
+<%
+  const typeFieldId = typeof fieldId !== 'undefined' && fieldId ? fieldId : 'vehicle_type';
+  const typeFieldName = typeof fieldName !== 'undefined' && fieldName ? fieldName : 'vehicle_type';
+  const typeValue = typeof value !== 'undefined' && value != null ? value : '';
+  const typeRequired = typeof required === 'undefined' ? true : !!required;
+  const typePresets = typeof vehicleTypePresets !== 'undefined' && Array.isArray(vehicleTypePresets) ? vehicleTypePresets : [];
+  const typeListId = typeFieldId + '-presets';
+  const typeSelectId = typeFieldId + '-select';
+%>
+<div class="vehicle-type-combobox" data-vehicle-type-combobox>
+  <% if (typePresets.length) { %>
+    <label class="vehicle-type-select-label" for="<%= typeSelectId %>">Aus Liste wählen</label>
+    <select id="<%= typeSelectId %>" class="vehicle-type-preset-select" data-target-input="<%= typeFieldId %>">
+      <option value="">— Fahrzeugtyp wählen —</option>
+      <% typePresets.forEach(preset => { %>
+        <option value="<%= preset.name %>" <%= String(typeValue) === String(preset.name) ? 'selected' : '' %>><%= preset.name %></option>
+      <% }) %>
+    </select>
+    <p class="thread-meta vehicle-type-or-hint">oder selbst eintippen:</p>
+  <% } %>
+  <input
+    id="<%= typeFieldId %>"
+    name="<%= typeFieldName %>"
+    type="text"
+    list="<%= typeListId %>"
+    value="<%= typeValue %>"
+    <%= typeRequired ? 'required' : '' %>
+    placeholder="<%= typePresets.length ? 'z. B. aus Liste oder eigener Typ' : 'Fahrzeugtyp' %>"
+    autocomplete="off"
+  >
+  <% if (typePresets.length) { %>
+    <datalist id="<%= typeListId %>">
+      <% typePresets.forEach(preset => { %>
+        <option value="<%= preset.name %>"></option>
+      <% }) %>
+    </datalist>
+  <% } %>
+</div>

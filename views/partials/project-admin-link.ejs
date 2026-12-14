@@ -1,0 +1,18 @@
+<% if (typeof canAccessCurrentProjectAdmin !== 'undefined' && canAccessCurrentProjectAdmin && currentProjectAdminUrl) { %>
+  <a href="<%= currentProjectAdminUrl %>" class="button gray">Admin-Bereich</a>
+<% } else if (typeof adminProjects !== 'undefined' && adminProjects.length === 1 && adminProjects[0].admin_url) { %>
+  <a href="<%= adminProjects[0].admin_url %>" class="button gray">Admin-Bereich</a>
+<% } else if (typeof adminProjects !== 'undefined' && adminProjects.length > 1) { %>
+  <a href="/admin" class="button gray">Admin-Bereich</a>
+<% } else if (typeof ownedProjects !== 'undefined' && ownedProjects.length === 1 && ownedProjects[0].admin_url) { %>
+  <a href="<%= ownedProjects[0].admin_url %>" class="button gray">Admin-Bereich</a>
+<% } else if (typeof ownedProjects !== 'undefined' && ownedProjects.length > 1) { %>
+  <a href="/admin" class="button gray">Admin-Bereich</a>
+<% } %>
+<% if (typeof currentUser !== 'undefined' && currentUser) { %>
+  <% if (typeof accountPath !== 'undefined' && accountPath) { %>
+    <a href="<%= accountPath %>" class="button gray">Konto</a>
+  <% } else { %>
+    <a href="/konto" class="button gray">Konto</a>
+  <% } %>
+<% } %>

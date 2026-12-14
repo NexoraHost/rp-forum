@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Einsatzberichte - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %> <%= project.background_variant ? 'bg-' + project.background_variant : '' %>" style="<% if (project.text_color) { %>--text: <%= project.text_color %>;<% } %><% if (project.accent_color) { %>--accent: <%= project.accent_color %>;<% } %>">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1>Einsatzberichte</h1>
+        <p>Öffentliche Berichte von Polizei, Feuerwehr und Rettungsdienst für <strong><%= project.name %></strong>.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= homePath %>" class="button gray">Zurück</a>
+      <% if (canCreate) { %>
+        <a href="<%= basePath %>/neu" class="button">Bericht erstellen</a>
+      <% } %>
+      <% if (currentUser) { %>
+        <%- include('partials/project-admin-link') %>
+        <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+<button type="submit" class="button gray">Logout</button>
+        </form>
+      <% } else { %>
+        <a href="<%= loginUrl %>" class="button gray">Login</a>
+      <% } %>
+    </div>
+  </header>
+
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: 'einsatzberichte' }) %>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <div class="card admin-card">
+    <h2>Veröffentlichte Berichte</h2>
+    <p class="project-meta">Alle Spieler können diese Berichte lesen.</p>
+    <% if (!reports || reports.length === 0) { %>
+      <p>Noch keine Einsatzberichte veröffentlicht.</p>
+    <% } else { %>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Datum</th>
+              <th>Organisation</th>
+              <th>Titel</th>
+              <th>Ort</th>
+              <th>Bilder</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% reports.forEach(item => { %>
+              <tr>
+                <td><%= item.incident_at || (item.published_at || item.created_at) %></td>
+                <td><span class="status-badge active"><%= serviceLabels[item.service_type] || item.service_type %></span></td>
+                <td>
+                  <strong><%= item.title %></strong>
+                  <% if (item.summary) { %><br><span class="thread-meta"><%= item.summary %></span><% } %>
+                </td>
+                <td><%= item.location || '—' %></td>
+                <td><%= item.attachmentCount ? (item.attachmentCount + ' Bild' + (item.attachmentCount === 1 ? '' : 'er')) : '—' %></td>
+                <td><a class="button gray" href="<%= basePath %>/<%= item.id %>">Lesen</a></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

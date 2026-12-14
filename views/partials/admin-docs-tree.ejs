@@ -1,0 +1,15 @@
+<% var treeDepth = (typeof depth === 'number') ? depth : 0; %>
+<% (nodes || []).forEach(function(node) {
+  const p = node.page;
+%>
+  <div class="admin-docs-tree-row" style="padding-left:<%= treeDepth * 20 %>px;">
+    <strong><%= p.title %></strong>
+    <span class="thread-meta"> / <code><%= p.slug %></code> · <%= p.published ? 'Live' : 'Entwurf' %></span>
+    <span style="margin-left:8px;">
+      <a class="button gray" href="/admin/project/<%= project.slug %>/docs/<%= p.id %>/bearbeiten">Bearbeiten</a>
+    </span>
+  </div>
+  <% if (node.children && node.children.length) { %>
+    <%- include('admin-docs-tree', { nodes: node.children, project: project, depth: treeDepth + 1 }) %>
+  <% } %>
+<% }); %>

@@ -1,0 +1,37 @@
+<% const dv = typeof docsView !== 'undefined' ? docsView : { navTree: [], searchItems: [], categories: [], breadcrumbs: [], prevNext: { prev: null, next: null }, totalArticles: 0 }; %>
+<link rel="stylesheet" href="/css/docs.css?v=1">
+<button type="button" class="docs-mobile-toggle" id="docs-mobile-toggle" aria-label="Menü öffnen">☰ Menü</button>
+<div class="docs-overlay" id="docs-overlay"></div>
+<div class="docs-app">
+  <aside class="docs-sidebar" id="docs-sidebar">
+    <a href="<%= basePath %>" class="docs-sidebar-brand">
+      <%= project.name %>
+      <span>Dokumentation</span>
+    </a>
+    <div class="docs-sidebar-search">
+      <input type="search" id="docs-sidebar-search" placeholder="Seiten durchsuchen…" autocomplete="off">
+    </div>
+    <nav class="docs-nav" aria-label="Dokumentation">
+      <a href="<%= basePath %>" class="docs-nav-home<%= typeof isDocsHome !== 'undefined' && isDocsHome ? ' is-active' : '' %>">Startseite</a>
+      <%- include('docs-nav-nodes', { nodes: dv.navTree, basePath: basePath, depth: 0 }) %>
+    </nav>
+  </aside>
+  <main class="docs-main">
+    <div class="docs-topbar">
+      <div class="docs-topbar-links">
+        <a href="<%= homePath %>" class="button gray">Zum Forum</a>
+      </div>
+    </div>
+    <% if (dv.breadcrumbs && dv.breadcrumbs.length > 0 && !(typeof isDocsHome !== 'undefined' && isDocsHome)) { %>
+      <nav class="docs-breadcrumbs" aria-label="Brotkrumen">
+        <a href="<%= basePath %>">Docs</a>
+        <% dv.breadcrumbs.forEach(function(crumb, idx) { %>
+          <span class="sep">/</span>
+          <% if (idx === dv.breadcrumbs.length - 1) { %>
+            <span><%= crumb.title %></span>
+          <% } else { %>
+            <a href="<%= basePath %>/<%= crumb.slug %>"><%= crumb.title %></a>
+          <% } %>
+        <% }); %>
+      </nav>
+    <% } %>

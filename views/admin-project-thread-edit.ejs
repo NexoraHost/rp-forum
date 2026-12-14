@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= project.name %> - Thread bearbeiten</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body>
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1><%= project.name %> - Thread bearbeiten</h1>
+        <p>Kategorie: <strong><%= thread.category_title %></strong></p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="/thread/<%= thread.id %>" class="button gray">Zum Thread</a>
+      <a href="/admin/project/<%= project.slug %>/categories" class="button gray">Forum-Struktur</a>
+      <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+<button type="submit" class="button gray">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'categories', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+
+  <div class="card admin-card">
+    <h2>Thread bearbeiten</h2>
+    <form action="/admin/project/<%= project.slug %>/thread/<%= thread.id %>/update" method="post">
+      <%- include('partials/csrf-field') %>
+      <label for="title">Titel</label>
+      <input id="title" name="title" type="text" value="<%= thread.title %>" required>
+      <label for="content">Inhalt</label>
+      <textarea id="content" name="content" rows="12" required><%= thread.content %></textarea>
+      <label>
+        <input type="checkbox" name="admin_only" value="1" <%= thread.write_mode === 'admin_only' ? 'checked' : '' %>>
+        Nur Admins dürfen in diesem Thread schreiben (Haupt-Thread)
+      </label>
+      <label>
+        <input type="checkbox" name="is_pinned" value="1" <%= thread.is_pinned ? 'checked' : '' %>>
+        Thread oben anpinnen
+      </label>
+      <button type="submit" class="button">Speichern</button>
+    </form>
+    <form action="/admin/project/<%= project.slug %>/thread/<%= thread.id %>/delete" method="post" style="margin-top: 18px;" onsubmit="return confirm('Thread wirklich löschen? Alle Antworten werden ebenfalls entfernt.');">
+      <%- include('partials/csrf-field') %>
+      <button type="submit" class="button danger">Thread löschen</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

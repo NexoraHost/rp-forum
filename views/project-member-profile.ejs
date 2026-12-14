@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= displayName %> - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<%- include('partials/project-body-attrs') %>
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <% if (project.logo_url) { %>
+        <img class="project-logo" src="<%= project.logo_url %>" alt="<%= project.name %> Logo">
+      <% } %>
+      <div>
+        <h1><%= displayName %></h1>
+        <p>Mitglied in <strong><%= project.name %></strong></p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= homePath %>" class="button gray">Zum Forum</a>
+      <% if (isOwnProfile) { %>
+        <a href="<%= accountPath %>" class="button">Konto bearbeiten</a>
+      <% } %>
+      <% if (currentUser) { %>
+        <%- include('partials/project-admin-link') %>
+        <form action="/logout" method="post" style="display:inline;">
+          <%- include('partials/csrf-field') %>
+          <button type="submit" class="button gray">Logout</button>
+        </form>
+      <% } %>
+    </div>
+  </header>
+  <%- include('partials/visitor-feature-nav') %>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+
+  <div class="card admin-card" style="display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start;">
+    <div>
+      <% if (profile.avatar_url) { %>
+        <img src="<%= profile.avatar_url %>" alt="Avatar von <%= displayName %>" style="width:96px;height:96px;object-fit:cover;border-radius:20px;">
+      <% } else { %>
+        <div style="width:96px;height:96px;border-radius:20px;background:rgba(148,163,184,0.2);display:grid;place-items:center;font-size:2rem;"><%= (displayName || '?').charAt(0).toUpperCase() %></div>
+      <% } %>
+    </div>
+    <div>
+      <h2 style="margin-top:0;"><%= displayName %></h2>
+      <% if (roles && roles.length) { %>
+        <p><% roles.forEach(function(role) { %><span class="meta-pill"><%= role %></span> <% }) %></p>
+      <% } %>
+      <p class="thread-meta">
+        Threads: <strong><%= stats.threads %></strong>
+        · Beiträge: <strong><%= stats.posts %></strong>
+        <% if (profile.account_created_at) { %> · dabei seit <%= profile.account_created_at %><% } %>
+      </p>
+      <% if (profile.discord_handle || profile.discord_username) { %>
+        <p><strong>Discord:</strong> <%= profile.discord_handle || profile.discord_username %></p>
+      <% } %>
+      <% if (profile.bio) { %>
+        <p class="preserve-lines"><%= profile.bio %></p>
+      <% } else { %>
+        <p class="thread-meta">Noch keine Bio hinterlegt.</p>
+      <% } %>
+    </div>
+  </div>
+</div>
+</body>
+</html>

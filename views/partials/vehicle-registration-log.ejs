@@ -1,0 +1,36 @@
+<%#
+  Locals: logs (array), panelId (string)
+%>
+<% const entries = Array.isArray(logs) ? logs : []; %>
+<% const id = panelId || ('vehicle-log-' + Math.random().toString(36).slice(2, 8)); %>
+<button type="button" class="vehicle-log-toggle button gray small" data-log-target="<%= id %>">
+  Verlauf<%= entries.length ? ' (' + entries.length + ')' : '' %>
+</button>
+<div id="<%= id %>" class="vehicle-log-panel">
+  <% if (!entries.length) { %>
+    <p class="thread-meta" style="margin:0;">Noch keine Einträge im Verlauf.</p>
+  <% } else { %>
+    <ul class="vehicle-log-list">
+      <% entries.forEach(entry => { %>
+        <li class="vehicle-log-entry">
+          <div class="vehicle-log-meta">
+            <strong><%= entry.summary || entry.action %></strong>
+            <span><%= entry.actor_label || 'System' %> · <%= entry.created_at %></span>
+          </div>
+          <% if (entry.changes && entry.changes.length) { %>
+            <ul class="vehicle-log-changes">
+              <% entry.changes.forEach(change => { %>
+                <li>
+                  <span class="vehicle-log-field"><%= change.label || change.field %></span>:
+                  <span class="vehicle-log-from"><%= change.from %></span>
+                  →
+                  <span class="vehicle-log-to"><%= change.to %></span>
+                </li>
+              <% }) %>
+            </ul>
+          <% } %>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</div>

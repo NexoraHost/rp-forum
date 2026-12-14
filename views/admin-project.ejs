@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= project.name %> - Projektinfo</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <style>
+    .project-summary { display:grid; gap:16px; grid-template-columns:1fr 1fr; }
+    .project-summary dt { font-weight:700; color:var(--text); }
+    .project-summary dd { margin:0; color:var(--muted); }
+    .project-info-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+    .project-summary dt + dd { margin-top:6px; }
+    .project-summary dd a { color:var(--accent); text-decoration:none; }
+    .project-summary dd a:hover { color:var(--accent-strong); }
+    @media (max-width: 720px) { .project-summary { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %>">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1><%= project.name %> - Projektinfo</h1>
+        <p>Übersicht über das Projekt, wichtige Links und Statusinformationen.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="/admin" class="button gray">Zurück</a>
+      <a href="/forum/<%= project.slug %>" class="button">Projekt ansehen</a>
+      <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+<button type="submit" class="button gray">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'info', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : { isOwner: true } }) %>
+
+  <div class="card admin-card">
+    <h2>Projektinformationen</h2>
+    <p class="project-meta">Hier siehst du die wichtigsten Angaben zu deinem Projekt. Änderungen nimmst du auf der Einstellungsseite vor.</p>
+    <dl class="project-summary">
+      <dt>Projektname</dt>
+      <dd><%= project.name %></dd>
+      <dt>Beschreibung</dt>
+      <dd><%= project.description || 'Keine Beschreibung hinterlegt.' %></dd>
+      <dt>Discord-Link</dt>
+      <dd>
+        <% if (project.discord_link) { %>
+          <a href="<%= project.discord_link %>" target="_blank" rel="noreferrer"><%= project.discord_link %></a>
+        <% } else { %>
+          Nicht hinterlegt
+        <% } %>
+      </dd>
+      <dt>Speicherlimit</dt>
+      <dd><%= packageInfo ? packageInfo.storageLabel : '' %> (über STORAGE_LIMIT_MB einstellbar)</dd>
+      <dt>Speicherverbrauch</dt>
+      <dd style="grid-column: 1 / -1;"><%- include('partials/storage-usage-panel', { storageUsage, storageUsageMB, project }) %></dd>
+      <% if (project.vehicle_feature_enabled) { %>
+      <dt>Fahrzeug-Anmeldung</dt>
+      <dd>Aktiviert</dd>
+      <% } %>
+      <dt>Projektinhaber</dt>
+      <dd><%= ownerName %> (<%= ownerEmail %>)</dd>
+      <dt>Kategorien</dt>
+      <dd><%= categoryCount %></dd>
+    </dl>
+    <div class="project-info-actions">
+      <a href="/admin/project/<%= project.slug %>/categories" class="button">Forum-Struktur</a>
+      <a class="button" href="/admin/project/<%= project.slug %>/settings">Zu Einstellungen</a>
+      <a class="button gray" href="/">Zum Forum</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

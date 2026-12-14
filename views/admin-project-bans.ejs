@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= project.name %> - Sperren &amp; Verwarnungen</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body>
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1><%= project.name %> - Sperren &amp; Verwarnungen</h1>
+        <p>Verwarnungen, Zeitsperren und Verlauf. Der komplette Text läuft in den Speicher dieses Forums.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="/admin/project/<%= project.slug %>" class="button gray">Zurück zur Projektverwaltung</a>
+      <a href="/forum/<%= project.slug %>" class="button">Projekt ansehen</a>
+      <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+<button type="submit" class="button gray">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'bans', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+
+  <div class="card admin-card">
+    <h2>Verwarnung oder Sperre</h2>
+    <form action="/admin/project/<%= project.slug %>/ban" method="post">
+      <%- include('partials/csrf-field') %>
+      <label for="target">Benutzername oder E-Mail</label>
+      <input id="target" name="target" type="text" required>
+      <label for="action_type">Maßnahme</label>
+      <select id="action_type" name="action_type">
+        <option value="warning">Verwarnung (kein Ausschluss)</option>
+        <option value="ban">Sperre</option>
+      </select>
+      <label for="duration">Dauer (nur bei Sperre)</label>
+      <select id="duration" name="duration">
+        <option value="1h">1 Stunde</option>
+        <option value="1d">1 Tag</option>
+        <option value="7d">7 Tage</option>
+        <option value="permanent">Dauerhaft</option>
+      </select>
+      <label for="reason">Grund</label>
+      <textarea id="reason" name="reason" required></textarea>
+      <button type="submit" class="button">Eintragen</button>
+    </form>
+  </div>
+
+  <div class="card admin-card">
+    <h2>Aktive Sperren</h2>
+    <% if (!bans || bans.length === 0) { %>
+      <p>Derzeit sind keine Benutzer gesperrt.</p>
+    <% } else { %>
+      <ul class="ban-list">
+        <% bans.forEach(ban => { %>
+          <li class="ban-card">
+            <h3><%= ban.user_name || ban.user_email %></h3>
+            <p class="ban-meta">Grund: <%= ban.reason %></p>
+            <p class="ban-meta">
+              <% if (ban.expires_at) { %>
+                Zeitsperre bis <%= ban.expires_at %> (<%= ban.duration_label || ban.duration || 'befristet' %>)
+              <% } else { %>
+                Dauerhaft
+              <% } %>
+              · Gesperrt am: <%= ban.banned_at %> · von: <%= ban.banned_by_name || 'Admin' %>
+              <% if (ban.warning_count) { %> · Verwarnungen: <%= ban.warning_count %><% } %>
+            </p>
+            <form action="/admin/project/<%= project.slug %>/unban" method="post">
+      <%- include('partials/csrf-field') %>
+              <input type="hidden" name="ban_id" value="<%= ban.id %>">
+              <button type="submit" class="button gray">Entsperren</button>
+            </form>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </div>
+
+  <div class="card admin-card">
+    <h2>Verlauf (Verwarnungen &amp; Sperren)</h2>
+    <p class="thread-meta">Alle Einträge bleiben gespeichert und zählen zum Forum-Speicher.</p>
+    <% if (!log || !log.length) { %>
+      <p>Noch keine Einträge.</p>
+    <% } else { %>
+      <div class="data-table-wrap" style="margin-top:12px;">
+        <table class="data-table">
+          <thead><tr><th>Zeit</th><th>Spieler</th><th>Maßnahme</th><th>Dauer</th><th>Grund</th><th>Von</th></tr></thead>
+          <tbody>
+            <% log.forEach(function(item) { %>
+              <tr>
+                <td><%= item.created_at %></td>
+                <td>
+                  <a href="/forum/<%= project.slug %>/mitglied/<%= item.user_id %>"><%= item.user_name || item.user_email || ('#' + item.user_id) %></a>
+                </td>
+                <td><%= item.action_label || item.action %></td>
+                <td><%= item.duration_label || item.duration || '—' %></td>
+                <td><%= item.reason || '—' %></td>
+                <td><%= item.actor_name || '—' %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

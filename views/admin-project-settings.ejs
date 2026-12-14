@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= project.name %> verwalten - Admin</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<% var smtpEncryptionSetting = typeof smtpEncryption !== 'undefined' ? smtpEncryption : 'tls'; %>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %>">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1><%= project.name %> verwalten</h1>
+        <p>Hier kannst du schnell die wichtigsten Projekteinstellungen sehen und bearbeiten.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="/admin" class="button gray">Zurück</a>
+      <a href="/forum/<%= project.slug %>" class="button">Projekt ansehen</a>
+      <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+<button type="submit" class="button gray">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'settings', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : { isOwner: true } }) %>
+
+  <div class="card admin-card">
+    <h2>Einstellungen</h2>
+    <p class="project-meta">Passe den öffentlichen Auftritt deines Forums an. Admins mit Berechtigung „Projekt-Einstellungen verwalten“ können den Forum-Namen ändern.</p>
+    <form action="/admin/project/<%= project.slug %>" method="post" enctype="multipart/form-data">
+      <%- include('partials/csrf-field') %>
+      <div class="feature-section" style="margin-bottom:20px;">
+        <h3>Forum-Name</h3>
+        <p class="thread-meta">Der Name wird auf der Forenseite angezeigt (z.&nbsp;B. statt „Forum 10264“). Die URL bleibt: <code>/forum/<%= project.slug %></code></p>
+        <label for="name">Forum-Name</label>
+        <input id="name" name="name" type="text" value="<%= project.name %>" required maxlength="120">
+      </div>
+      <label for="description">Projektbeschreibung</label>
+      <textarea id="description" name="description"><%= project.description %></textarea>
+      <label for="discord_link">Discord-Link</label>
+      <input id="discord_link" name="discord_link" type="text" value="<%= project.discord_link %>">
+
+      <% const canEditDesign = projectAdmin && (projectAdmin.isOwner || projectAdmin.isSystemAdmin); %>
+      <% if (canEditDesign) { %>
+      <div class="feature-section" style="margin:18px 0;padding:14px 16px;border:1px solid rgba(148,163,184,0.22);border-radius:12px;background:rgba(15,23,42,0.25);">
+        <h3 style="margin:0 0 6px;">Design &amp; Branding</h3>
+        <p class="thread-meta" style="margin:0 0 12px;">Theme, Farben, Logo, Banner, Startseite und Navigation verwaltest du im Design-CMS.</p>
+        <a class="button" href="/admin/project/<%= project.slug %>/design">Design-CMS öffnen</a>
+      </div>
+      <% } else if (project.logo_url) { %>
+        <p class="thread-meta">Aktuelles Logo:</p>
+        <img class="project-logo-preview" src="<%= project.logo_url %>" alt="<%= project.name %> Logo">
+      <% } %>
+
+      <label>Thread-Erstellung</label>
+      <div class="radio-group">
+        <label><input type="radio" name="thread_creation_mode" value="all" <%= project.thread_creation_mode !== 'admin' ? 'checked' : '' %>> Alle angemeldeten Benutzer dürfen neue Threads erstellen</label>
+        <label><input type="radio" name="thread_creation_mode" value="admin" <%= project.thread_creation_mode === 'admin' ? 'checked' : '' %>> Nur Projektadmins dürfen neue Threads erstellen</label>
+      </div>
+
+      <% if (projectAdmin && (projectAdmin.isOwner || projectAdmin.isSystemAdmin)) { %>
+      <label style="margin-top:16px;display:block;">Anmeldung / Registrierung</label>
+      <div class="radio-group">
+        <label><input type="radio" name="auth_require_email" value="1" <%= Number(project.auth_require_email) !== 0 ? 'checked' : '' %>> Mit E-Mail anmelden (Standard)</label>
+        <label><input type="radio" name="auth_require_email" value="0" <%= Number(project.auth_require_email) === 0 ? 'checked' : '' %>> Ohne E-Mail (nur Benutzername + Passwort)</label>
+      </div>
+      <p class="thread-meta" style="margin-top: 8px;">Standard ist die Anmeldung mit E-Mail. Wenn „Ohne E-Mail“ aktiv ist, registrieren sich Spieler nur mit Benutzername und Passwort. Der Login funktioniert weiterhin auch mit bestehender E-Mail.</p>
+      <% } else { %>
+      <p class="thread-meta" style="margin-top: 12px;">Anmeldung: <strong><%= Number(project.auth_require_email) === 0 ? 'Ohne E-Mail (Benutzername + Passwort)' : 'Mit E-Mail (Standard)' %></strong> — nur der Projektinhaber kann das ändern.</p>
+      <% } %>
+
+      <label>Projektinhaber</label>
+      <div class="info-text"><strong><%= ownerName %></strong><br><%= ownerEmail %></div>
+
+
+      <div class="package-info">
+        <%- include('partials/storage-usage-panel', { storageUsage, storageUsageMB, project }) %>
+      </div>
+
+      <div class="feature-section">
+        <h3>Account-Bestätigung</h3>
+        <p class="thread-meta">Wenn aktiv, bleiben neue Forum-Accounts auf „ausstehend“, bis ein Admin sie unter Accounts bestätigt. Wenn aus, werden neue Accounts sofort freigeschaltet.</p>
+        <p class="thread-meta" style="margin-bottom:10px;">Aktuell: <strong><%= project.require_member_confirmation ? 'Bestätigung erforderlich' : 'Sofort freigeschaltet' %></strong></p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <a class="button gray" href="/admin/project/<%= project.slug %>/members">Accounts verwalten</a>
+          <%# Eigenes Formular außerhalb des Hauptformulars (verschachtelte Formulare beenden das Hauptformular). %>
+          <button type="submit" form="form-member-confirmation" class="button<%= project.require_member_confirmation ? ' gray' : '' %>"><%= project.require_member_confirmation ? 'Bestätigung ausschalten' : 'Bestätigung einschalten' %></button>
+        </div>
+      </div>
+
+      <div class="feature-section">
+        <h3>Geburtsdatum</h3>
+        <p class="thread-meta">Spieler können ein Geburtsdatum angeben müssen: aus, IC-Datum oder echtes Datum. Bei Pflicht werden bestehende Accounts zum Nachtragen aufgefordert.</p>
+        <% const birthMode = (typeof project.birthdate_mode !== 'undefined' && project.birthdate_mode) ? project.birthdate_mode : (project.ic_birthdate_enabled ? 'ic' : 'off'); %>
+        <div class="radio-group" style="margin-top:10px;">
+          <label><input type="radio" form="form-birthdate" name="mode" value="off" <%= birthMode === 'off' ? 'checked' : '' %>> Aus</label>
+          <label><input type="radio" form="form-birthdate" name="mode" value="ic" <%= birthMode === 'ic' ? 'checked' : '' %>> IC-Geburtsdatum</label>
+          <label><input type="radio" form="form-birthdate" name="mode" value="real" <%= birthMode === 'real' ? 'checked' : '' %>> Echtes Geburtsdatum</label>
+        </div>
+        <button type="submit" form="form-birthdate" class="button" style="margin-top:10px;">Speichern</button>
+      </div>
+
+      <% if (project.vehicle_feature_enabled) { %>
+      <div class="feature-section">
+        <h3>Fahrzeug-Anmeldung</h3>
+        <p class="thread-meta">Die Fahrzeug-Anmeldung ist aktiviert. Spieler sehen ihre eigenen Fahrzeuge inkl. HU-Termin auf der Besucherseite. HU-Einträge können über die Rolle „Fahrzeug-HU verwalten (Händler)“ separat vergeben werden.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-bottom:12px;">
+          <a class="button gray" href="/vehicles" target="_blank" rel="noreferrer">Öffentliche Seite ansehen</a>
+          <a class="button gray" href="/admin/project/<%= project.slug %>/vehicles">Fahrzeuge verwalten</a>
+          <a class="button gray" href="/admin/project/<%= project.slug %>/members">Accounts bestätigen</a>
+        </div>
+        <label>Wer darf Fahrzeuge anmelden?</label>
+        <div class="radio-group">
+          <label><input type="radio" name="vehicle_registration_mode" value="all_registered" <%= project.vehicle_registration_mode !== 'confirmed_only' ? 'checked' : '' %>> Alle registrierten Accounts</label>
+          <label><input type="radio" name="vehicle_registration_mode" value="confirmed_only" <%= project.vehicle_registration_mode === 'confirmed_only' ? 'checked' : '' %>> Nur von Admins bestätigte Accounts</label>
+        </div>
+        <label style="margin-top:16px;display:block;">HU-Datum</label>
+        <div class="radio-group">
+          <label><input type="radio" name="vehicle_hu_date_mode" value="real" <%= project.vehicle_hu_date_mode !== 'ingame' ? 'checked' : '' %>> Echtes Datum (Kalender)</label>
+          <label><input type="radio" name="vehicle_hu_date_mode" value="ingame" <%= project.vehicle_hu_date_mode === 'ingame' ? 'checked' : '' %>> Ingame-Datum (frei eingeben)</label>
+        </div>
+        <p class="thread-meta" style="margin-top: 8px;">Bei Ingame-Datum tragen Händler oder Admins den HU-Termin als freien Text ein, z. B. „15.03.2042“ oder „KW 12/2042“.</p>
+        <label style="margin-top:16px;display:block;">Dürfen Spieler eigene Fahrzeuge bearbeiten?</label>
+        <div class="radio-group">
+          <label><input type="radio" name="vehicle_player_edit_enabled" value="1" <%= (project.vehicle_player_edit_enabled === undefined || project.vehicle_player_edit_enabled === null || Number(project.vehicle_player_edit_enabled) === 1) ? 'checked' : '' %>> Ja (Standard) — Spieler können Typ, Modell, Kennzeichen usw. ändern (erneute Prüfung)</label>
+          <label><input type="radio" name="vehicle_player_edit_enabled" value="0" <%= Number(project.vehicle_player_edit_enabled) === 0 ? 'checked' : '' %>> Nein — nur Admins/Prüfer dürfen Fahrzeugdaten ändern</label>
+        </div>
+        <p class="thread-meta" style="margin-top: 8px;">Abmelden bleibt unabhängig davon möglich. Wenn Bearbeitung aus ist, können Spieler ihre Fahrzeuge nur noch einsehen und ggf. zur Abmeldung einreichen.</p>
+        <% if (projectAdmin && (projectAdmin.isOwner || projectAdmin.isSystemAdmin)) { %>
+        <label style="margin-top:16px;display:block;">Was passiert bei Abmeldung?</label>
+        <div class="radio-group">
+          <label><input type="radio" name="vehicle_unregistered_policy" value="keep" <%= (project.vehicle_unregistered_policy || 'keep') !== 'delete' ? 'checked' : '' %>> Im Register behalten (Standard) — Status „Abgemeldet“, weiter filterbar</label>
+          <label><input type="radio" name="vehicle_unregistered_policy" value="delete" <%= project.vehicle_unregistered_policy === 'delete' ? 'checked' : '' %>> Aus Register löschen — Eintrag wird nach bestätigter Abmeldung entfernt</label>
+        </div>
+        <p class="thread-meta" style="margin-top: 8px;">Nur der Projektinhaber kann diese Einstellung ändern. Standard: abgemeldete Fahrzeuge bleiben im Register sichtbar und können über den Status-Filter „Abgemeldet“ angezeigt werden.</p>
+        <% } else { %>
+        <p class="thread-meta" style="margin-top: 12px;">Abmeldungs-Verhalten: <strong><%= (project.vehicle_unregistered_policy || 'keep') === 'delete' ? 'Aus Register löschen' : 'Im Register behalten (Standard)' %></strong> — nur der Projektinhaber kann das ändern.</p>
+        <% } %>
+      </div>
+      <% } %>
+
+      <% if (project.player_reports_feature_enabled) { %>
+      <div class="feature-section">
+        <h3>Spieler-Meldungen</h3>
+        <p class="thread-meta">Spieler-Meldungen sind aktiv. Spieler können andere Spieler mit Begründung und Anhängen melden — Teammitglieder verwalten die Meldungen im Admin.</p>
+        <a class="button gray" href="/admin/project/<%= project.slug %>/reports">Meldungen verwalten</a>
+        <label for="report_video_max_size_mb" style="margin-top:14px;display:block;">Max. Videogröße in Meldungen (MB)</label>
+        <input id="report_video_max_size_mb" name="report_video_max_size_mb" type="number" min="1" max="500" value="<%= project.report_video_max_size_mb || 100 %>">
+        <p class="thread-meta">Standard: 100 MB. Bilder sind auf 10 MB begrenzt.</p>
+      </div>
+      <% } %>
+
+      <% if (project.operation_reports_feature_enabled) { %>
+      <div class="feature-section">
+        <h3>Einsatzberichte</h3>
+        <p class="thread-meta">Polizei, Feuerwehr und Rettungsdienst können Berichte schreiben — alle Spieler können sie lesen.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;">
+          <a class="button gray" href="/einsatzberichte" target="_blank" rel="noreferrer">Öffentliche Seite ansehen</a>
+          <a class="button gray" href="/admin/project/<%= project.slug %>/einsatzberichte">Berichte verwalten</a>
+        </div>
+        <p class="thread-meta" style="margin-top:12px;">Rechte vergeben: Admin → Rollen → „Einsatzberichte erstellen“ / „Einsatzberichte verwalten“.</p>
+      </div>
+      <% } %>
+
+      <% if (project.feature_requests_feature_enabled) { %>
+      <div class="feature-section">
+        <h3>Feature Requests</h3>
+        <p class="thread-meta">Feature Requests sind aktiv. Spieler können Vorschläge einreichen und abstimmen.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="button gray" href="/feature-requests" target="_blank" rel="noreferrer">Öffentliche Seite</a>
+          <a class="button gray" href="/admin/project/<%= project.slug %>/feature-requests">Vorschläge verwalten</a>
+        </div>
+        <p class="thread-meta" style="margin-top:12px;">Rechte: Admin → Rollen → „Feature Requests verwalten“.</p>
+      </div>
+      <% } %>
+
+      <% if (project.docs_feature_enabled) { %>
+      <div class="feature-section">
+        <h3>Dokumentation</h3>
+        <p class="thread-meta">Die Dokumentation ist aktiv. Erstelle Regeln, Guides und Wiki-Seiten für deine Community.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="button gray" href="/docs" target="_blank" rel="noreferrer">Öffentliche Seite</a>
+          <a class="button gray" href="/admin/project/<%= project.slug %>/docs">Seiten verwalten</a>
+        </div>
+        <p class="thread-meta" style="margin-top:12px;">Rechte: Admin → Rollen → „Dokumentation verwalten“.</p>
+      </div>
+      <% } %>
+
+      <% if (project.akten_feature_enabled) { %>
+      <div class="feature-section">
+        <h3>Akten / Strafen</h3>
+        <p class="thread-meta">Polizei-Akte light: Pro Forum-Account entsteht eine Akte. Rollen mit Akten-Rechten pflegen RP-Einträge (Strafen, Fahrzeugklasse, Lizenzen …).</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <a class="button gray" href="/admin/project/<%= project.slug %>/akten">Akten öffnen</a>
+          <a class="button gray" href="/admin/project/<%= project.slug %>/akten/katalog">Bußgeldkatalog</a>
+          <% if (project.akten_player_own_view_enabled) { %>
+            <a class="button gray" href="/akte" target="_blank" rel="noreferrer">Spieler-Ansicht</a>
+          <% } %>
+        </div>
+        <p class="thread-meta">Spieler dürfen eigene Akte sehen: <strong><%= project.akten_player_own_view_enabled ? 'An' : 'Aus (Standard)' %></strong></p>
+        <p class="thread-meta" style="margin-top:12px;">Bußgeldkatalog: vorgefertigte Strafen anlegen und in Akten per Dropdown übernehmen — freie Einträge bleiben möglich.</p>
+        <p class="thread-meta" style="margin-top:12px;">Rechte: Admin → Rollen → „Akten einsehen“ / „Akten und Strafen verwalten“.</p>
+      </div>
+      <% } %>
+
+      <% if (project.applications_feature_enabled) { %>
+      <div class="feature-section">
+        <h3>Bewerbungsportal</h3>
+        <p class="thread-meta">Spieler können sich über das Bewerbungsformular bewerben. Das Team verwaltet Eingänge im Admin.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="button gray" href="/bewerbungen" target="_blank" rel="noreferrer">Öffentliche Seite</a>
+          <a class="button gray" href="/admin/project/<%= project.slug %>/bewerbungen">Bewerbungen verwalten</a>
+        </div>
+        <p class="thread-meta" style="margin-top:12px;">Rechte: Admin → Rollen → „Bewerbungen verwalten“.</p>
+      </div>
+      <% } %>
+
+      <% if (project.polls_feature_enabled) { %>
+      <div class="feature-section">
+        <h3>Umfragen</h3>
+        <p class="thread-meta">Community-Abstimmungen zu Regeln, Events oder Fraktionswahlen.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="button gray" href="/umfragen" target="_blank" rel="noreferrer">Öffentliche Seite</a>
+          <a class="button gray" href="/admin/project/<%= project.slug %>/polls">Umfragen verwalten</a>
+        </div>
+        <p class="thread-meta" style="margin-top:12px;">Rechte: Admin → Rollen → „Umfragen verwalten“.</p>
+      </div>
+      <% } %>
+
+      <% if (project.events_feature_enabled) { %>
+      <div class="feature-section">
+        <h3>Event-Kalender</h3>
+        <p class="thread-meta">Termine mit Anmeldung für Server-Events und Meetings.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="button gray" href="/events" target="_blank" rel="noreferrer">Öffentliche Seite</a>
+          <a class="button gray" href="/admin/project/<%= project.slug %>/events">Events verwalten</a>
+        </div>
+        <p class="thread-meta" style="margin-top:12px;">Rechte: Admin → Rollen → „Event-Kalender verwalten“.</p>
+      </div>
+      <% } %>
+
+      <% if (project.automod_feature_enabled) { %>
+      <div class="feature-section">
+        <h3>Auto-Mod</h3>
+        <p class="thread-meta">Wortfilter für Threads, Beiträge und Spieler-Meldungen inkl. Treffer-Log.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="button gray" href="/admin/project/<%= project.slug %>/automod">Auto-Mod öffnen</a>
+        </div>
+        <p class="thread-meta" style="margin-top:12px;">Rechte: Admin → Rollen → „Auto-Mod verwalten“.</p>
+      </div>
+      <% } %>
+
+      <% if (project.stats_feature_enabled) { %>
+      <div class="feature-section">
+        <h3>Statistik-Dashboard</h3>
+        <p class="thread-meta">Wochenübersicht zu Accounts, Bewerbungen, Meldungen, Fahrzeugen und Forum-Aktivität.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="button gray" href="/admin/project/<%= project.slug %>/stats">Dashboard öffnen</a>
+        </div>
+        <p class="thread-meta" style="margin-top:12px;">Rechte: Admin → Rollen → „Statistik-Dashboard einsehen“.</p>
+      </div>
+      <% } %>
+
+      <% if (project.server_status_feature_enabled) { %>
+      <div class="feature-section">
+        <h3>Server-Monitoring</h3>
+        <p class="thread-meta">Der Gameserver wird alle <strong>60 Sekunden</strong> geprüft. Besucher sehen eine Statusseite mit 90-Tage-Verfügbarkeit.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-bottom:12px;">
+          <a class="button gray" href="/server-status" target="_blank" rel="noreferrer">Statusseite ansehen</a>
+        </div>
+        <label for="game_server_display_name">Anzeigename auf der Statusseite</label>
+        <input id="game_server_display_name" name="game_server_display_name" type="text" value="<%= project.game_server_display_name || project.name || '' %>" placeholder="z. B. gs1">
+        <label for="game_server_type">Spiel / Plattform</label>
+        <select id="game_server_type" name="game_server_type">
+          <% Object.keys(typeof gameTypeLabels !== 'undefined' ? gameTypeLabels : {}).forEach(function(typeKey) { %>
+            <option value="<%= typeKey %>" <%= (project.game_server_type || 'fivem') === typeKey ? 'selected' : '' %>><%= gameTypeLabels[typeKey] %></option>
+          <% }); %>
+        </select>
+        <label for="game_server_host">Server-IP oder Hostname</label>
+        <input id="game_server_host" name="game_server_host" type="text" value="<%= project.game_server_host || '' %>" placeholder="z. B. play.example.com">
+        <label for="game_server_port">Spiel-Port</label>
+        <input id="game_server_port" name="game_server_port" type="number" min="1" max="65535" value="<%= project.game_server_port || '' %>" placeholder="z. B. 30120">
+        <label for="game_server_query_port">Query-Port (optional)</label>
+        <input id="game_server_query_port" name="game_server_query_port" type="number" min="1" max="65535" value="<%= project.game_server_query_port || '' %>" placeholder="Nur falls abweichend">
+        <p class="thread-meta">FiveM: 30120 · Minecraft: 25565 · Rust: 28015. Query-Port nur angeben, wenn er vom Spiel-Port abweicht.</p>
+      </div>
+      <% } %>
+
+      <details class="admin-details">
+        <summary>Erweiterte Einstellungen</summary>
+        <div style="margin-top:12px;">
+          <div class="form-card smtp-settings">
+            <div class="smtp-settings-header">
+              <div>
+                <h3>E-Mail-Einstellungen</h3>
+                <p>Falls du einen eigenen Mailserver für dieses Projekt benutzt, kannst du ihn hier eintragen.</p>
+              </div>
+            </div>
+            <div class="smtp-grid">
+              <div>
+                <label for="smtp_host">Host</label>
+                <input id="smtp_host" name="smtp_host" type="text" value="<%= typeof smtpHost !== 'undefined' ? smtpHost : '' %>">
+              </div>
+              <div>
+                <label for="smtp_port">Port</label>
+                <input id="smtp_port" name="smtp_port" type="number" min="1" value="<%= typeof smtpPort !== 'undefined' ? smtpPort : '' %>">
+              </div>
+              <div>
+                <label for="smtp_encryption">Verschlüsselung</label>
+                <select id="smtp_encryption" name="smtp_encryption">
+                  <option value="tls" <%= smtpEncryptionSetting === 'tls' ? 'selected' : '' %>>TLS</option>
+                  <option value="ssl" <%= smtpEncryptionSetting === 'ssl' ? 'selected' : '' %>>SSL</option>
+                  <option value="none" <%= smtpEncryptionSetting === 'none' ? 'selected' : '' %>>Keine</option>
+                </select>
+              </div>
+              <div class="smtp-full-width">
+                <label for="smtp_user">Nutzername</label>
+                <input id="smtp_user" name="smtp_user" type="text" value="<%= typeof smtpUser !== 'undefined' ? smtpUser : '' %>">
+              </div>
+              <div class="smtp-full-width">
+                <label for="smtp_pass">Passwort</label>
+                <input id="smtp_pass" name="smtp_pass" type="password" value="<%= typeof smtpPass !== 'undefined' ? smtpPass : '' %>">
+              </div>
+              <div class="smtp-full-width">
+                <label for="smtp_from_email">Sender Adresse</label>
+                <input id="smtp_from_email" name="smtp_from_email" type="email" value="<%= typeof smtpFromEmail !== 'undefined' ? smtpFromEmail : '' %>">
+              </div>
+              <div class="smtp-full-width">
+                <label for="smtp_from_name">Absender Name</label>
+                <input id="smtp_from_name" name="smtp_from_name" type="text" value="<%= typeof smtpFromName !== 'undefined' ? smtpFromName : '' %>">
+              </div>
+            </div>
+          </div>
+
+          <% if (projectAdmin && (projectAdmin.isOwner || projectAdmin.isSystemAdmin)) { %>
+            <p class="thread-meta" style="margin-top:16px;">Design, Farben, Banner und Startseiten-Aufbau findest du im <a href="/admin/project/<%= project.slug %>/design">Design-CMS</a>.</p>
+          <% } else { %>
+            <p class="thread-meta" style="margin-top:16px;">Design kann nur der Projektinhaber im Design-CMS ändern.</p>
+          <% } %>
+        </div>
+      </details>
+
+      <div class="card-footer">
+        <span class="project-meta"><strong><%= categoryCount %></strong> Kategorien vorhanden</span>
+        <button type="submit" class="button">Speichern</button>
+      </div>
+    </form>
+
+    <form id="form-member-confirmation" action="/admin/project/<%= project.slug %>/require-member-confirmation" method="post" hidden>
+      <%- include('partials/csrf-field') %>
+      <input type="hidden" name="enable" value="<%= project.require_member_confirmation ? '0' : '1' %>">
+    </form>
+    <form id="form-birthdate" action="/admin/project/<%= project.slug %>/ic-birthdate-enabled" method="post" hidden>
+      <%- include('partials/csrf-field') %>
+    </form>
+
+    <%
+      const moduleToggles = [
+        { label: 'Fahrzeug-Anmeldung', purges: true, field: 'vehicle_feature_enabled', route: 'vehicle-feature' },
+        { label: 'Dokumentation', field: 'docs_feature_enabled', route: 'docs-feature' },
+        { label: 'Akten / Strafen', purges: true, field: 'akten_feature_enabled', route: 'akten-feature' },
+        { label: 'Einsatzberichte', purges: true, field: 'operation_reports_feature_enabled', route: 'einsatzberichte-feature' },
+        { label: 'Spieler-Meldungen', purges: true, field: 'player_reports_feature_enabled', route: 'player-reports-feature' },
+        { label: 'Bewerbungsportal', purges: true, field: 'applications_feature_enabled', route: 'applications-feature' },
+        { label: 'Feature Requests', purges: true, field: 'feature_requests_feature_enabled', route: 'feature-requests-feature' },
+        { label: 'Server-Status', purges: true, field: 'server_status_feature_enabled', route: 'server-status-feature' },
+        { label: 'Umfragen', field: 'polls_feature_enabled', route: 'polls-feature' },
+        { label: 'Events', field: 'events_feature_enabled', route: 'events-feature' },
+        { label: 'Auto-Moderation', field: 'automod_feature_enabled', route: 'automod-feature' },
+        { label: 'Statistiken', field: 'stats_feature_enabled', route: 'stats-feature' }
+      ];
+    %>
+    <div class="feature-actions-panel">
+      <h3>Module</h3>
+      <p class="thread-meta">Alle Module sind kostenlos. Schalte ein, was deine Community braucht. Module mit Warnhinweis löschen beim Ausschalten ihre Daten.</p>
+      <div class="feature-actions-grid">
+        <% moduleToggles.forEach(function (mod) { const on = !!project[mod.field]; %>
+          <div class="feature-action-card">
+            <strong><%= mod.label %></strong>
+            <span class="thread-meta"><%= on ? 'Aktiv' : 'Inaktiv' %></span>
+            <form action="/admin/project/<%= project.slug %>/<%= mod.route %>" method="post"<% if (on && mod.purges) { %> onsubmit="return confirm('<%= mod.label %> wirklich ausschalten? Die Daten dieses Moduls werden gelöscht.');"<% } %>>
+              <%- include('partials/csrf-field') %>
+              <input type="hidden" name="enable" value="<%= on ? '0' : '1' %>">
+              <button type="submit" class="button<%= on ? ' gray' : '' %>"><%= on ? 'Ausschalten' : 'Einschalten' %></button>
+            </form>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

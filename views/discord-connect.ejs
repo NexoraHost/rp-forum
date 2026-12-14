@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Discord verbinden - RP Forum</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body>
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1>Discord verbinden</h1>
+        <p>Speichere deine Discord-Daten, damit Rollen aus deinem Discord mit Projektrollen verglichen werden können.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="/forum" class="button gray">Zurück</a>
+      <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+<button type="submit" class="button gray">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <div class="card admin-card">
+    <% if (user.discord_username) { %>
+      <p><strong>Verbunden als:</strong> <%= user.discord_username %></p>
+      <form action="/discord/disconnect" method="post">
+      <%- include('partials/csrf-field') %>
+<button type="submit" class="button gray">Discord-Verbindung trennen</button>
+      </form>
+    <% } else { %>
+      <p>Verbinde dein Benutzerkonto mit Discord per OAuth. Es wird kein eigener Bot benötigt.</p>
+      <% if (oauthUrl) { %>
+        <a class="button" href="<%= oauthUrl %>">Mit Discord verbinden</a>
+      <% } else { %>
+        <p class="thread-meta">Discord OAuth ist noch nicht konfiguriert. Bitte setze DISCORD_CLIENT_ID und DISCORD_REDIRECT_URI.</p>
+      <% } %>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

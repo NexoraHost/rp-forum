@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feature Requests - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body>
+<div class="wrapper admin-wrapper">
+  <header class="site-header">
+    <div class="site-brand"><h1>Feature Requests</h1><p><%= project.name %></p></div>
+    <div class="top-nav">
+      <a href="<%= project.custom_domain ? 'https://' + project.custom_domain + '/feature-requests' : '/forum/' + project.slug + '/feature-requests' %>" class="button gray" target="_blank" rel="noreferrer">Öffentliche Seite</a>
+      <a href="/admin/project/<%= project.slug %>/settings" class="button gray">Einstellungen</a>
+    </div>
+  </header>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'feature-requests', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+  <div class="card admin-card">
+    <% if (!requests || requests.length === 0) { %>
+      <p>Noch keine eingereichten Vorschläge.</p>
+    <% } else { %>
+      <% requests.forEach(item => { %>
+        <div class="feature-request-admin-item" style="border-bottom:1px solid var(--border, #333);padding:16px 0;">
+          <p class="thread-meta"><strong><%= item.vote_count || 0 %> Stimmen</strong> · <%= item.comment_count || 0 %> Kommentare · <%= categoryLabels[item.category] %> · von <%= item.author_name %> (<%= item.author_email %>)</p>
+          <h3><a href="<%= project.custom_domain ? 'https://' + project.custom_domain + '/feature-requests/' + item.id : '/forum/' + project.slug + '/feature-requests/' + item.id %>" target="_blank" rel="noreferrer"><%= item.title %></a></h3>
+          <p class="preserve-lines"><%- formatPlainText(item.description) %></p>
+          <form action="/admin/project/<%= project.slug %>/feature-requests/<%= item.id %>/status" method="post" style="display:grid;gap:8px;max-width:480px;margin-top:12px;">
+            <%- include('partials/csrf-field') %>
+            <label>Status</label>
+            <select name="status">
+              <% statuses.forEach(function(st) { %>
+                <option value="<%= st %>" <%= item.status === st ? 'selected' : '' %>><%= statusLabels[st] %></option>
+              <% }); %>
+            </select>
+            <label>Admin-Notiz (öffentlich sichtbar)</label>
+            <textarea name="admin_note" rows="4" maxlength="2000" placeholder="z. B. Geplant für Update 2.1"><%= item.admin_note || '' %></textarea>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="submit" class="button">Speichern</button>
+            </div>
+          </form>
+          <form action="/admin/project/<%= project.slug %>/feature-requests/<%= item.id %>/delete" method="post" style="display:inline;margin-top:8px;" onsubmit="return confirm('Wirklich löschen?');">
+            <%- include('partials/csrf-field') %>
+            <button type="submit" class="button gray">Löschen</button>
+          </form>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

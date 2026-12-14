@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= project.name %> verwalten - Rollen</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <style>
+    .roles-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: end;
+      margin: 16px 0 8px;
+    }
+    .roles-toolbar .role-select-wrap {
+      flex: 1 1 240px;
+      min-width: 200px;
+    }
+    .roles-toolbar .role-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .role-create-panel {
+      display: none;
+      margin: 12px 0 18px;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.28);
+      max-width: 520px;
+    }
+    .role-create-panel.is-open {
+      display: grid;
+      gap: 10px;
+    }
+    .role-create-panel .row-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .role-edit-panel .permissions-grid {
+      margin-top: 6px;
+    }
+    .role-edit-empty {
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1><%= project.name %> verwalten</h1>
+        <p>Definiere Rollen, weise sie Benutzern zu und verknüpfe sie mit Discord-Rollen.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="/admin" class="button gray">Zurück</a>
+      <a href="/forum/<%= project.slug %>" class="button">Projekt ansehen</a>
+      <form action="/logout" method="post" style="display:inline;">
+        <%- include('partials/csrf-field') %>
+        <button type="submit" class="button gray">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'roles', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+
+  <div class="card admin-card">
+    <h2>Rollen & Rechte</h2>
+    <p>Wähle eine Rolle aus, um ihre Rechte zu sehen und zu bearbeiten. Neue Rollen legst du über den Button an.</p>
+    <p class="thread-meta">Für <strong>Einsatzberichte erstellen</strong>: Rolle mit „Einsatzberichte erstellen“ speichern und dem Benutzer unter „Benutzer-Rollen“ zuweisen.</p>
+
+    <div class="roles-toolbar">
+      <div class="role-select-wrap">
+        <label for="role-switcher">Rolle auswählen</label>
+        <select id="role-switcher" <%= roles.length ? '' : 'disabled' %>>
+          <% if (!roles.length) { %>
+            <option value="">Keine Rolle vorhanden</option>
+          <% } else { %>
+            <% roles.forEach(function(role) { %>
+              <option value="<%= role.id %>" <%= selectedRole && Number(selectedRole.id) === Number(role.id) ? 'selected' : '' %>><%= role.name %></option>
+            <% }) %>
+          <% } %>
+        </select>
+      </div>
+      <div class="role-actions">
+        <button type="button" class="button" id="open-role-create">Neue Rolle erstellen</button>
+      </div>
+    </div>
+
+    <div class="role-create-panel" id="role-create-panel">
+      <form action="/admin/project/<%= project.slug %>/roles/new" method="post">
+        <%- include('partials/csrf-field') %>
+        <label for="new-role-name">Name der neuen Rolle</label>
+        <input id="new-role-name" name="name" type="text" required maxlength="80" placeholder="z. B. Polizei, Moderator, Händler">
+        <p class="thread-meta">Die Rolle wird zuerst angelegt — Rechte kannst du direkt danach setzen.</p>
+        <div class="row-actions">
+          <button type="submit" class="button">Erstellen</button>
+          <button type="button" class="button gray" id="cancel-role-create">Abbrechen</button>
+        </div>
+      </form>
+    </div>
+
+    <% if (!selectedRole) { %>
+      <div class="alert gray role-edit-empty">Noch keine Rollen. Klicke auf „Neue Rolle erstellen“.</div>
+    <% } else { %>
+      <% const selectedPerms = (selectedRole.permissions || '').split(',').map(function(p) { return p.trim(); }).filter(Boolean); %>
+      <form class="role-form role-edit-panel" action="/admin/project/<%= project.slug %>/roles/<%= selectedRole.id %>/update" method="post">
+        <%- include('partials/csrf-field') %>
+        <div class="role-form-row">
+          <label for="role-name-<%= selectedRole.id %>">Rollenname</label>
+          <input id="role-name-<%= selectedRole.id %>" type="text" name="name" value="<%= selectedRole.name %>" required maxlength="80">
+        </div>
+        <div class="role-form-row">
+          <label>Berechtigungen für „<%= selectedRole.name %>“</label>
+          <div class="permissions-grid">
+            <% permissions.forEach(function(permission) { %>
+              <label class="checkbox-inline">
+                <input type="checkbox" name="permissions" value="<%= permission.key %>" <%= selectedPerms.includes(permission.key) ? 'checked' : '' %>>
+                <%= permission.label %>
+              </label>
+            <% }) %>
+          </div>
+        </div>
+        <div class="card-footer" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button type="submit" class="button">Rechte speichern</button>
+        </div>
+      </form>
+      <form action="/admin/project/<%= project.slug %>/roles/<%= selectedRole.id %>/delete" method="post" style="margin-top:10px;" onsubmit="return confirm('Rolle „<%= String(selectedRole.name).replace(/\\/g, '\\\\').replace(/'/g, '\\\'') %>“ wirklich löschen?\n\nZuweisungen an Benutzer werden entfernt.');">
+        <%- include('partials/csrf-field') %>
+        <button type="submit" class="button gray">Rolle löschen</button>
+      </form>
+    <% } %>
+  </div>
+
+  <div class="card admin-card">
+    <h2>Benutzer-Rollen</h2>
+    <form action="/admin/project/<%= project.slug %>/roles/assign" method="post">
+      <%- include('partials/csrf-field') %>
+      <% if (typeof members !== 'undefined' && members.length) { %>
+        <label for="user_id">Forum-Account auswählen</label>
+        <select id="user_id" name="user_id">
+          <option value="">— oder unten E-Mail/Benutzername eingeben —</option>
+          <% members.forEach(member => { %>
+            <option value="<%= member.id %>"><%= member.name %><%= (typeof isSyntheticNoEmail === 'function' ? isSyntheticNoEmail(member.email) : /@users\.local$/i.test(member.email || '')) ? ' (ohne E-Mail)' : ' (' + member.email + ')' %></option>
+          <% }) %>
+        </select>
+      <% } %>
+      <label for="user_email">E-Mail oder Benutzername</label>
+      <input id="user_email" name="user_email" type="text" autocomplete="username" placeholder="name@domain.de oder Benutzername">
+      <label for="role_id">Rolle</label>
+      <select id="role_id" name="role_id" required>
+        <option value="">Wähle Rolle</option>
+        <% roles.forEach(role => { %>
+          <option value="<%= role.id %>" <%= selectedRole && Number(selectedRole.id) === Number(role.id) ? 'selected' : '' %>><%= role.name %></option>
+        <% }); %>
+      </select>
+      <button type="submit" class="button">Zuweisen</button>
+    </form>
+
+    <% if (assignments.length > 0) { %>
+      <h3>Aktuelle Zuweisungen</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Benutzer</th>
+            <th>Rolle</th>
+            <th>Quelle</th>
+            <th>Aktionen</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% assignments.forEach(item => { %>
+            <tr>
+              <td><%= item.user_name %> (<%= typeof formatMemberContactDisplay === 'function' ? formatMemberContactDisplay(item.user_email) : item.user_email %>)</td>
+              <td><%= item.role_name %></td>
+              <td><%= item.source %></td>
+              <td>
+                <form action="/admin/project/<%= project.slug %>/roles/remove" method="post" style="display:inline;">
+                  <%- include('partials/csrf-field') %>
+                  <input type="hidden" name="assignment_id" value="<%= item.assignment_id %>">
+                  <button type="submit" class="button gray">Entfernen</button>
+                </form>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    <% } else { %>
+      <p>Keine Rollen-Zuweisungen vorhanden.</p>
+    <% } %>
+  </div>
+</div>
+<script>
+  (function () {
+    var switcher = document.getElementById('role-switcher');
+    if (switcher) {
+      switcher.addEventListener('change', function () {
+        if (!switcher.value) return;
+        var url = new URL(window.location.href);
+        url.searchParams.set('role', switcher.value);
+        window.location.href = url.toString();
+      });
+    }
+
+    var panel = document.getElementById('role-create-panel');
+    var openBtn = document.getElementById('open-role-create');
+    var cancelBtn = document.getElementById('cancel-role-create');
+    var nameInput = document.getElementById('new-role-name');
+    if (openBtn && panel) {
+      openBtn.addEventListener('click', function () {
+        panel.classList.add('is-open');
+        if (nameInput) nameInput.focus();
+      });
+    }
+    if (cancelBtn && panel) {
+      cancelBtn.addEventListener('click', function () {
+        panel.classList.remove('is-open');
+      });
+    }
+  })();
+</script>
+</body>
+</html>

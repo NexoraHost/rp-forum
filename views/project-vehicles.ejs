@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fahrzeug-Anmeldung - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+  <style>
+    .vehicle-filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 18px;
+    }
+
+    .vehicle-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      text-decoration: none;
+      color: inherit;
+      background: rgba(15, 23, 42, 0.35);
+      font-size: 0.92rem;
+    }
+
+    .vehicle-filter-chip.active {
+      border-color: var(--accent, #a855f7);
+      background: rgba(168, 85, 247, 0.14);
+    }
+
+    .vehicle-filter-chip.chip-status-approved {
+      border-color: rgba(34, 197, 94, 0.35);
+      color: #86efac;
+    }
+
+    .vehicle-filter-chip.chip-status-approved.active {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: rgba(34, 197, 94, 0.16);
+    }
+
+    .vehicle-filter-chip.chip-status-unregistered {
+      border-color: rgba(148, 163, 184, 0.35);
+      color: #94a3b8;
+    }
+
+    .vehicle-filter-chip.chip-status-unregistered.active {
+      border-color: rgba(148, 163, 184, 0.55);
+      background: rgba(148, 163, 184, 0.14);
+    }
+
+    .vehicle-filter-chip.chip-status-review {
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+    }
+
+    .vehicle-filter-chip.chip-status-review.active {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    .vehicle-filter-chip.chip-status-rejected {
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .vehicle-filter-chip.chip-status-rejected.active {
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.14);
+    }
+
+    .vehicle-actions-cell {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .vehicle-actions-cell form {
+      display: inline;
+      margin: 0;
+    }
+
+    .data-table .vehicle-status-cell {
+      min-width: 170px;
+    }
+
+    .data-table .vehicle-status-cell .status-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 14px;
+      font-size: 0.92rem;
+      line-height: 1.35;
+      white-space: normal;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .data-table .vehicle-status-cell .status-badge.active {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #4ade80;
+    }
+
+    .data-table .vehicle-status-cell .status-badge.warning {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: rgba(245, 158, 11, 0.48);
+      color: #fbbf24;
+    }
+
+    .data-table .vehicle-status-cell .status-badge.info {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.48);
+      color: #38bdf8;
+    }
+
+    .data-table .vehicle-status-cell .status-badge.danger {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #f87171;
+    }
+
+    .data-table .vehicle-status-cell .status-badge.disabled {
+      background: rgba(148, 163, 184, 0.16);
+      border-color: rgba(148, 163, 184, 0.35);
+      color: #94a3b8;
+    }
+
+    .vehicle-inline-cell.is-editable .vehicle-inline-display {
+      cursor: text;
+      border-radius: 6px;
+      padding: 4px 6px;
+      margin: -4px -6px;
+      transition: background 0.15s ease, outline-color 0.15s ease;
+      outline: 1px solid transparent;
+    }
+
+    .vehicle-inline-cell.is-editable .vehicle-inline-display:hover {
+      background: rgba(148, 163, 184, 0.12);
+      outline-color: rgba(148, 163, 184, 0.28);
+    }
+
+    .vehicle-inline-cell .vehicle-inline-editor {
+      display: none;
+      width: 100%;
+    }
+
+    .vehicle-row.is-editing .vehicle-inline-cell .vehicle-inline-display {
+      display: none;
+    }
+
+    .vehicle-row.is-editing .vehicle-inline-cell .vehicle-inline-editor {
+      display: block;
+    }
+
+    .vehicle-inline-editor input,
+    .vehicle-inline-editor textarea {
+      width: 100%;
+      max-width: 280px;
+      box-sizing: border-box;
+      min-height: 38px;
+      padding: 8px 10px;
+      font-size: 0.92rem;
+    }
+
+    .vehicle-inline-editor textarea {
+      min-height: 64px;
+      resize: vertical;
+    }
+
+    .vehicle-inline-editor .vehicle-inline-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .vehicle-inline-save-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 220px;
+    }
+
+    .vehicle-row.is-editing .vehicle-inline-save-wrap {
+      display: flex;
+    }
+
+    .vehicle-inline-save-hint {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--muted, rgba(226, 232, 240, 0.72));
+      line-height: 1.3;
+    }
+
+    .vehicle-log-panel {
+      display: none;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(15, 23, 42, 0.28);
+      max-height: 220px;
+      overflow: auto;
+      width: 100%;
+      max-width: 280px;
+    }
+
+    .vehicle-log-panel.is-open { display: block; }
+
+    .vehicle-log-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .vehicle-log-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.86rem;
+    }
+
+    .vehicle-log-meta span {
+      color: var(--muted, rgba(226, 232, 240, 0.7));
+      font-size: 0.78rem;
+    }
+
+    .vehicle-log-changes {
+      margin: 6px 0 0;
+      padding-left: 16px;
+      color: var(--muted, rgba(226, 232, 240, 0.82));
+      font-size: 0.8rem;
+      line-height: 1.4;
+    }
+
+    .vehicle-log-from { text-decoration: line-through; opacity: 0.75; }
+    .vehicle-log-to { color: #86efac; }
+
+    .vehicle-type-combobox {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .vehicle-type-combobox .vehicle-type-select-label,
+    .vehicle-type-combobox .vehicle-type-or-hint {
+      margin: 0;
+      font-size: 0.86rem;
+    }
+
+    .vehicle-type-combobox select,
+    .vehicle-type-combobox input {
+      width: 100%;
+      max-width: 420px;
+      box-sizing: border-box;
+    }
+
+    .vehicle-inline-editor .vehicle-type-preset-select {
+      width: 100%;
+      max-width: 280px;
+      box-sizing: border-box;
+      min-height: 38px;
+      padding: 8px 10px;
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<%- include('partials/project-body-attrs') %>
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1>Fahrzeug-Anmeldung</h1>
+        <p>Melde deine Fahrzeuge für <strong><%= project.name %></strong> an und behalte den Status deiner Anmeldungen im Blick.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= homePath %>" class="button gray">Zurück</a>
+      <% if (currentUser) { %>
+        <%- include('partials/project-admin-link') %>
+        <form action="/logout" method="post" style="display:inline;">
+          <%- include('partials/csrf-field') %>
+          <button type="submit" class="button gray">Logout</button>
+        </form>
+      <% } else { %>
+        <a href="<%= loginUrl %>" class="button gray">Login</a>
+        <a href="<%= registerUrl %>" class="button">Registrieren</a>
+      <% } %>
+    </div>
+  </header>
+
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: 'vehicles' }) %>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <div class="card admin-card">
+    <h2>Status</h2>
+    <p class="project-meta">
+      <span class="status-badge active">Fahrzeug-Anmeldung aktiv</span>
+      <% if (project.vehicle_registration_mode === 'confirmed_only') { %>
+        — Nur von Admins bestätigte Accounts dürfen Fahrzeuge anmelden.
+      <% } else { %>
+        — Alle registrierten Accounts dürfen Fahrzeuge anmelden.
+      <% } %>
+    </p>
+    <p class="thread-meta">Abmeldungen müssen wie Anmeldungen von einem Admin bestätigt werden.</p>
+  </div>
+
+  <% if (isLoggedIn) { %>
+    <div class="card admin-card">
+      <h2>Deine Fahrzeuge</h2>
+      <p class="project-meta">Du siehst hier nur deine eigenen Anmeldungen — nicht die anderer Spieler.</p>
+
+      <div class="vehicle-filter-chips">
+        <a class="vehicle-filter-chip chip-status-approved <%= statusFilter === 'approved' ? 'active' : '' %>" href="<%= buildVehiclePageQuery({ status: 'angemeldet' }) %>">Angemeldet</a>
+        <a class="vehicle-filter-chip chip-status-unregistered <%= statusFilter === 'unregistered' ? 'active' : '' %>" href="<%= buildVehiclePageQuery({ status: 'abgemeldet' }) %>">Abgemeldet</a>
+        <a class="vehicle-filter-chip chip-status-review <%= statusFilter === 'review' ? 'active' : '' %>" href="<%= buildVehiclePageQuery({ status: 'pruefung' }) %>">In Prüfung</a>
+        <a class="vehicle-filter-chip chip-status-rejected <%= statusFilter === 'rejected' ? 'active' : '' %>" href="<%= buildVehiclePageQuery({ status: 'abgelehnt' }) %>">Abgelehnt</a>
+        <a class="vehicle-filter-chip <%= statusFilter === '' ? 'active' : '' %>" href="<%= buildVehiclePageQuery({ status: 'all' }) %>">Alle Status</a>
+      </div>
+      <% if (vehicleUnregisteredPolicy === 'delete') { %>
+        <p class="thread-meta">Abgemeldete Fahrzeuge werden in diesem Forum aus dem Register entfernt.</p>
+      <% } else { %>
+        <p class="thread-meta">Abgemeldete Fahrzeuge bleiben im Register sichtbar — filtere sie über „Abgemeldet“.</p>
+      <% } %>
+
+      <% if (!myRegistrations || myRegistrations.length === 0) { %>
+        <p>Keine Fahrzeuge in dieser Ansicht.</p>
+      <% } else { %>
+        <% (typeof myVehicleCompanyGroups !== 'undefined' ? myVehicleCompanyGroups : []).forEach(group => { %>
+          <h3 style="margin: 20px 0 10px; font-size: 1rem;"><%= group.companyName %></h3>
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Fahrzeug</th>
+                  <th>Kennzeichen</th>
+                  <th>HU</th>
+                  <th>Status</th>
+                  <th>Eingereicht</th>
+                  <th>Aktion</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% group.items.forEach(reg => { %>
+                  <% const canEditVehicle = reg.status === 'approved' || reg.status === 'pending' || reg.status === 'rejected'; %>
+                  <tr class="vehicle-row<%= canEditVehicle ? ' is-editable-row' : '' %>" data-vehicle-row="<%= reg.id %>">
+                    <td class="vehicle-inline-cell<%= canEditVehicle ? ' is-editable' : '' %>"<% if (canEditVehicle) { %> data-focus-field="vehicle_type" title="Tippen zum Bearbeiten"<% } %>>
+                      <% if (canEditVehicle) { %>
+                        <div class="vehicle-inline-display">
+                          <strong><%= reg.vehicle_type %></strong><br><%= reg.vehicle_model %>
+                          <% if (reg.company_name) { %><br><span class="thread-meta"><%= reg.company_name %></span><% } %>
+                          <% if (reg.notes) { %><br><span class="thread-meta"><%= reg.notes %></span><% } %>
+                        </div>
+                        <div class="vehicle-inline-editor">
+                          <div class="vehicle-inline-stack">
+                            <input form="vehicle-inline-edit-<%= reg.id %>" type="text" name="company_name" list="company-suggestions" value="<%= reg.company_name || '' %>" placeholder="Firma (optional)">
+                            <% if (typeof vehicleTypePresets !== 'undefined' && vehicleTypePresets.length) { %>
+                              <select class="vehicle-type-preset-select" data-target-input="player-inline-type-<%= reg.id %>" aria-label="Fahrzeugtyp aus Liste">
+                                <option value="">— Typ wählen —</option>
+                                <% vehicleTypePresets.forEach(preset => { %>
+                                  <option value="<%= preset.name %>" <%= reg.vehicle_type === preset.name ? 'selected' : '' %>><%= preset.name %></option>
+                                <% }) %>
+                              </select>
+                            <% } %>
+                            <input id="player-inline-type-<%= reg.id %>" form="vehicle-inline-edit-<%= reg.id %>" type="text" name="vehicle_type" list="player-vehicle-type-presets" value="<%= reg.vehicle_type || '' %>" required placeholder="Fahrzeugtyp">
+                            <input form="vehicle-inline-edit-<%= reg.id %>" type="text" name="vehicle_model" value="<%= reg.vehicle_model || '' %>" required placeholder="Marke / Modell">
+                            <textarea form="vehicle-inline-edit-<%= reg.id %>" name="notes" rows="2" placeholder="Weitere Informationen"><%= reg.notes || '' %></textarea>
+                          </div>
+                        </div>
+                      <% } else { %>
+                        <strong><%= reg.vehicle_type %></strong><br><%= reg.vehicle_model %>
+                      <% } %>
+                    </td>
+                    <td class="vehicle-inline-cell<%= canEditVehicle ? ' is-editable' : '' %>"<% if (canEditVehicle) { %> data-focus-field="license_plate" title="Tippen zum Bearbeiten"<% } %>>
+                      <% if (canEditVehicle) { %>
+                        <div class="vehicle-inline-display"><%= reg.license_plate %></div>
+                        <div class="vehicle-inline-editor">
+                          <input form="vehicle-inline-edit-<%= reg.id %>" type="text" name="license_plate" value="<%= reg.license_plate || '' %>" required placeholder="Kennzeichen">
+                        </div>
+                      <% } else { %>
+                        <%= reg.license_plate %>
+                      <% } %>
+                    </td>
+                    <td>
+                      <% if (reg.status === 'approved' && reg.hu_due_date) { %>
+                        <%= formatHuDueDate(reg.hu_due_date, huDateMode) %>
+                      <% } else if (reg.status === 'approved') { %>
+                        <span class="thread-meta">Noch nicht eingetragen</span>
+                      <% } else { %>
+                        —
+                      <% } %>
+                    </td>
+                    <td class="vehicle-status-cell">
+                      <span class="status-badge <%= getVehicleStatusBadgeClass(reg.status) %>"><%= getVehicleRegistrationStatusLabel(reg.status) %></span>
+                      <% if (reg.rejection_reason) { %>
+                        <br><span class="thread-meta"><%= reg.rejection_reason %></span>
+                      <% } %>
+                    </td>
+                    <td><%= reg.created_at %></td>
+                    <td class="vehicle-actions-cell">
+                      <% const regLogs = (typeof vehicleLogsById !== 'undefined' && vehicleLogsById[reg.id]) ? vehicleLogsById[reg.id] : []; %>
+                      <%- include('partials/vehicle-registration-log', { logs: regLogs, panelId: 'player-vehicle-log-' + reg.id }) %>
+                      <% if (canEditVehicle) { %>
+                        <form id="vehicle-inline-edit-<%= reg.id %>" action="<%= vehiclePath %>/<%= reg.id %>/edit" method="post">
+                          <%- include('partials/csrf-field') %>
+                          <div class="vehicle-inline-save-wrap">
+                            <p class="vehicle-inline-save-hint">
+                              <% if (reg.status === 'approved') { %>
+                                Speichern setzt die Anmeldung erneut auf Prüfung.
+                              <% } else if (reg.status === 'rejected') { %>
+                                Speichern schickt die Anmeldung erneut zur Prüfung.
+                              <% } else { %>
+                                Speichern aktualisiert die offene Anmeldung.
+                              <% } %>
+                            </p>
+                            <button type="submit" class="button small">Speichern</button>
+                            <button type="button" class="button gray small vehicle-inline-cancel" data-vehicle-row="<%= reg.id %>">Abbrechen</button>
+                          </div>
+                        </form>
+                      <% } %>
+                      <% if (reg.status === 'approved') { %>
+                        <form action="<%= vehiclePath %>/<%= reg.id %>/request-unregister" method="post" onsubmit="return confirm('Fahrzeug wirklich zur Abmeldung einreichen? Ein Admin muss dies bestätigen.');">
+                          <%- include('partials/csrf-field') %>
+                          <button type="submit" class="button gray small">Abmelden</button>
+                        </form>
+                      <% } else if (reg.status === 'unregister_pending') { %>
+                        <form action="<%= vehiclePath %>/<%= reg.id %>/cancel-unregister" method="post" onsubmit="return confirm('Abmeldungsantrag wirklich zurückziehen?');">
+                          <%- include('partials/csrf-field') %>
+                          <button type="submit" class="button gray small">Antrag zurückziehen</button>
+                        </form>
+                      <% } else if (!canEditVehicle && !regLogs.length) { %>
+                        <span class="thread-meta">—</span>
+                      <% } %>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% }) %>
+      <% } %>
+    </div>
+
+    <div class="card admin-card">
+      <h2>Neues Fahrzeug anmelden</h2>
+      <% if (canRegister) { %>
+        <form action="<%= registerAction %>" method="post" style="margin-top: 8px;">
+          <%- include('partials/csrf-field') %>
+          <label for="company_name">Firmenname</label>
+          <input id="company_name" name="company_name" type="text" list="company-suggestions" placeholder="z. B. LSPD, Mechaniker, Taxi — leer lassen für Privatfahrzeuge">
+          <% if (typeof companySuggestions !== 'undefined' && companySuggestions.length) { %>
+            <datalist id="company-suggestions">
+              <% companySuggestions.forEach(name => { %>
+                <option value="<%= name %>"></option>
+              <% }) %>
+            </datalist>
+          <% } %>
+
+          <label for="vehicle_type">Fahrzeugtyp</label>
+          <%- include('partials/vehicle-type-field', {
+            fieldId: 'vehicle_type',
+            fieldName: 'vehicle_type',
+            value: '',
+            vehicleTypePresets: typeof vehicleTypePresets !== 'undefined' ? vehicleTypePresets : [],
+            required: true
+          }) %>
+
+          <label for="vehicle_model">Marke / Modell</label>
+          <input id="vehicle_model" name="vehicle_model" type="text" required>
+
+          <label for="license_plate">Kennzeichen</label>
+          <input id="license_plate" name="license_plate" type="text" required>
+
+          <label for="notes">Weitere Informationen</label>
+          <textarea id="notes" name="notes" rows="4"></textarea>
+          <p class="thread-meta">Mit <strong>Enter</strong> startest du eine neue Zeile.</p>
+
+          <button type="submit" class="button">Fahrzeug anmelden</button>
+        </form>
+      <% } else if (project.vehicle_registration_mode === 'confirmed_only' && memberStatus !== 'confirmed') { %>
+        <div class="alert warning" style="margin-top: 12px;">
+          Dein Account wurde noch nicht für Fahrzeug-Anmeldungen freigeschaltet. Bitte wende dich an einen Projekt-Admin.
+        </div>
+      <% } %>
+    </div>
+  <% } else { %>
+    <div class="card admin-card">
+      <h2>Fahrzeug anmelden</h2>
+      <p>Melde dich an oder registriere dich, um deine Fahrzeuge zu verwalten.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+        <a class="button" href="<%= loginUrl %>">Login</a>
+        <a class="button gray" href="<%= registerUrl %>">Registrieren</a>
+      </div>
+    </div>
+  <% } %>
+
+  <footer>
+    <p>Fahrzeug-Anmeldungen und -Abmeldungen werden von den Projekt-Admins geprüft. Nach Freigabe erscheint der Status in deiner persönlichen Liste. Tippe auf Fahrzeug oder Kennzeichen, um Daten zu ändern.</p>
+  </footer>
+</div>
+<% if (typeof vehicleTypePresets !== 'undefined' && vehicleTypePresets.length) { %>
+  <datalist id="player-vehicle-type-presets">
+    <% vehicleTypePresets.forEach(preset => { %>
+      <option value="<%= preset.name %>"></option>
+    <% }) %>
+  </datalist>
+<% } %>
+<script>
+  (function () {
+    document.querySelectorAll('.vehicle-type-preset-select').forEach(select => {
+      select.addEventListener('change', () => {
+        const targetId = select.getAttribute('data-target-input');
+        const input = targetId ? document.getElementById(targetId) : null;
+        if (!input || !select.value) return;
+        input.value = select.value;
+        input.focus();
+      });
+    });
+
+    function closeVehicleInlineEdit(row) {
+      if (!row) return;
+      row.classList.remove('is-editing');
+    }
+
+    function openVehicleInlineEdit(row, focusField) {
+      if (!row) return;
+      document.querySelectorAll('.vehicle-row.is-editing').forEach(other => {
+        if (other !== row) closeVehicleInlineEdit(other);
+      });
+      row.classList.add('is-editing');
+      const selector = focusField
+        ? `.vehicle-inline-editor [name="${focusField}"]`
+        : '.vehicle-inline-editor input, .vehicle-inline-editor textarea';
+      const target = row.querySelector(selector);
+      if (target) {
+        target.focus();
+        if (typeof target.select === 'function') target.select();
+      }
+    }
+
+    document.querySelectorAll('.vehicle-inline-cell.is-editable').forEach(cell => {
+      cell.addEventListener('click', event => {
+        if (event.target.closest('input, textarea, button, a, label, select')) return;
+        const row = cell.closest('.vehicle-row');
+        openVehicleInlineEdit(row, cell.getAttribute('data-focus-field'));
+      });
+    });
+
+    document.querySelectorAll('.vehicle-inline-cancel').forEach(button => {
+      button.addEventListener('click', () => {
+        const row = document.querySelector(`.vehicle-row[data-vehicle-row="${button.getAttribute('data-vehicle-row')}"]`);
+        closeVehicleInlineEdit(row);
+      });
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      const editing = document.querySelector('.vehicle-row.is-editing');
+      if (editing) closeVehicleInlineEdit(editing);
+    });
+
+    document.querySelectorAll('.vehicle-log-toggle').forEach(button => {
+      button.addEventListener('click', () => {
+        const targetId = button.getAttribute('data-log-target');
+        const panel = targetId ? document.getElementById(targetId) : null;
+        if (!panel) return;
+        panel.classList.toggle('is-open');
+      });
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= project.name %> - Accounts</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <style>
+    .member-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .member-actions form { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
+    .member-actions select { min-width: 140px; }
+    .member-roles { display: flex; flex-wrap: wrap; gap: 6px; }
+    .member-role-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,0.05); font-size: 12px; }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1><%= project.name %> - Accounts</h1>
+        <p>Verwalte Forum-Konten, Rollen<% if (vehicleEnabled) { %> und Fahrzeug-Freischaltungen<% } %>.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="/admin" class="button gray">Zurück</a>
+      <a href="/forum/<%= project.slug %>" class="button">Projekt ansehen</a>
+      <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+<button type="submit" class="button gray">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'members', projectAdmin }) %>
+
+  <div class="card admin-card">
+    <h2>Projekt-Accounts</h2>
+    <p class="project-meta">Spieler erscheinen hier, sobald sie sich im Forum registriert haben. Konten ohne E-Mail können ebenfalls Rollen bekommen<% if (isOwner) { %> und vom Inhaber gelöscht werden<% } %>.</p>
+    <% if (!members || members.length === 0) { %>
+      <p>Noch keine Accounts erfasst.</p>
+    <% } else { %>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Spieler</th>
+            <th>Kontakt</th>
+            <th>Rollen</th>
+            <% if (vehicleEnabled) { %><th>Fahrzeug-Status</th><% } %>
+            <th>Aktionen</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% members.forEach(member => { %>
+            <tr>
+              <td>
+                <a href="/forum/<%= project.slug %>/mitglied/<%= member.user_id %>"><%= member.display_name || member.name %></a>
+              </td>
+              <td><%= member.contactDisplay || formatMemberContactDisplay(member.email) %></td>
+              <td>
+                <% if (!member.roles || !member.roles.length) { %>
+                  <span class="thread-meta">Keine</span>
+                <% } else { %>
+                  <div class="member-roles">
+                    <% member.roles.forEach(role => { %>
+                      <span class="member-role-chip">
+                        <%= role.role_name %>
+                        <% if (canManageRoles) { %>
+                          <form action="/admin/project/<%= project.slug %>/roles/remove" method="post" style="display:inline;margin:0;">
+                            <%- include('partials/csrf-field') %>
+                            <input type="hidden" name="assignment_id" value="<%= role.assignment_id %>">
+                            <input type="hidden" name="returnTo" value="/admin/project/<%= project.slug %>/members">
+                            <button type="submit" class="button gray small" title="Rolle entfernen" style="padding:0 6px;min-height:auto;">×</button>
+                          </form>
+                        <% } %>
+                      </span>
+                    <% }) %>
+                  </div>
+                <% } %>
+              </td>
+              <% if (vehicleEnabled) { %>
+                <td>
+                  <% if (member.status === 'confirmed') { %>
+                    <span class="status-badge active">Bestätigt</span>
+                    <% if (member.confirmed_by_name) { %><br><small>von <%= member.confirmed_by_name %></small><% } %>
+                  <% } else { %>
+                    <span class="status-badge disabled">Ausstehend</span>
+                  <% } %>
+                </td>
+              <% } %>
+              <td>
+                <div class="member-actions">
+                  <% if (canManageRoles && roles && roles.length) { %>
+                    <form action="/admin/project/<%= project.slug %>/members/<%= member.user_id %>/assign-role" method="post">
+                      <%- include('partials/csrf-field') %>
+                      <select name="role_id" required>
+                        <option value="">Rolle…</option>
+                        <% roles.forEach(role => { %>
+                          <option value="<%= role.id %>"><%= role.name %></option>
+                        <% }) %>
+                      </select>
+                      <button type="submit" class="button small">Rolle</button>
+                    </form>
+                  <% } %>
+                  <% if (vehicleEnabled && canManageMembers) { %>
+                    <% if (member.status !== 'confirmed') { %>
+                      <form action="/admin/project/<%= project.slug %>/members/<%= member.user_id %>/confirm" method="post">
+                        <%- include('partials/csrf-field') %>
+                        <button type="submit" class="button small">Bestätigen</button>
+                      </form>
+                    <% } else { %>
+                      <form action="/admin/project/<%= project.slug %>/members/<%= member.user_id %>/revoke" method="post" onsubmit="return confirm('Bestätigung wirklich zurückziehen?');">
+                        <%- include('partials/csrf-field') %>
+                        <button type="submit" class="button gray small">Zurückziehen</button>
+                      </form>
+                    <% } %>
+                  <% } %>
+                  <% if (isOwner && Number(member.user_id) !== Number(project.owner_id)) { %>
+                    <form action="/admin/project/<%= project.slug %>/members/<%= member.user_id %>/delete" method="post" onsubmit="return confirm('Account „<%= member.name %>“ aus diesem Forum entfernen bzw. löschen?');">
+                      <%- include('partials/csrf-field') %>
+                      <button type="submit" class="button gray small">Löschen</button>
+                    </form>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

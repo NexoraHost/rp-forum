@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Einsatzberichte - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %>">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1>Einsatzberichte verwalten</h1>
+        <p>Veröffentlichte, Entwürfe und archivierte Berichte für <%= project.name %>.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="/admin/project/<%= project.slug %>" class="button gray">Zurück</a>
+      <% if (typeof canCreate !== 'undefined' && canCreate) { %>
+        <a href="<%= typeof publicEinsatzPath !== 'undefined' ? publicEinsatzPath : '/forum/' + project.slug + '/einsatzberichte' %>/neu" class="button">Bericht erstellen</a>
+      <% } %>
+      <a href="<%= typeof publicEinsatzPath !== 'undefined' ? publicEinsatzPath : (project.custom_domain ? 'https://' + project.custom_domain + '/einsatzberichte' : '/forum/' + project.slug + '/einsatzberichte') %>" class="button gray" target="_blank" rel="noreferrer">Öffentliche Seite</a>
+      <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+<button type="submit" class="button gray">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'einsatzberichte', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+
+  <% if (typeof featureAvailable !== 'undefined' && !featureAvailable) { %>
+    <div class="alert warning">Einsatzberichte sind derzeit nicht verfügbar.</div>
+  <% } %>
+
+  <div class="card admin-card">
+    <h2>Alle Einsatzberichte</h2>
+    <p class="project-meta">Neue Berichte über „Bericht erstellen“ (öffentliche Seite). Veröffentlichen und Löschen erfordert „Einsatzberichte verwalten“.</p>
+    <% if (!reports || reports.length === 0) { %>
+      <p>Noch keine Einsatzberichte vorhanden.</p>
+    <% } else { %>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Organisation</th>
+              <th>Titel</th>
+              <th>Autor</th>
+              <th>Bilder</th>
+              <th>Status</th>
+              <th>Aktionen</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% reports.forEach(item => { %>
+              <tr>
+                <td><%= item.id %></td>
+                <td><%= serviceLabels[item.service_type] || item.service_type %></td>
+                <td>
+                  <strong><%= item.title %></strong>
+                  <% if (item.summary) { %><br><small><%= item.summary %></small><% } %>
+                </td>
+                <td><%= item.author_name || item.author_email || 'Unbekannt' %></td>
+                <td><%= item.attachmentCount ? item.attachmentCount : '—' %></td>
+                <td><strong><%= item.status %></strong></td>
+                <td>
+                  <a class="button gray" href="<%= project.custom_domain ? 'https://' + project.custom_domain + '/einsatzberichte/' + item.id : '/forum/' + project.slug + '/einsatzberichte/' + item.id %>" target="_blank" rel="noreferrer">Ansehen</a>
+                  <% if (typeof canManage !== 'undefined' && canManage) { %>
+                    <% if (item.status !== 'published') { %>
+                      <form action="/admin/project/<%= project.slug %>/einsatzberichte/<%= item.id %>/publish" method="post" style="display:inline;">
+                        <%- include('partials/csrf-field') %>
+                        <button type="submit" class="button">Veröffentlichen</button>
+                      </form>
+                    <% } %>
+                    <% if (item.status !== 'archived') { %>
+                      <form action="/admin/project/<%= project.slug %>/einsatzberichte/<%= item.id %>/archive" method="post" style="display:inline;">
+                        <%- include('partials/csrf-field') %>
+                        <button type="submit" class="button gray">Archivieren</button>
+                      </form>
+                    <% } %>
+                    <form action="/admin/project/<%= project.slug %>/einsatzberichte/<%= item.id %>/delete" method="post" style="display:inline;" onsubmit="return confirm('Bericht wirklich löschen?');">
+                      <%- include('partials/csrf-field') %>
+                      <button type="submit" class="button red">Löschen</button>
+                    </form>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

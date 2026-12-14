@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bescheide - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %>">
+<div class="wrapper">
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: 'bescheide' }) %>
+  <header class="site-header">
+    <div class="site-brand">
+      <h1>Bescheide</h1>
+      <p>Strafbescheide, die die Polizei an deinen Forum-Account gesendet hat · <%= project.name %></p>
+    </div>
+    <div class="top-nav">
+      <a href="<%= homePath %>" class="button gray">Zum Forum</a>
+    </div>
+  </header>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+
+  <div class="card">
+    <p class="thread-meta">Kein E-Mail-Versand — die Dokumente liegen direkt in deinem Account. Unten auf jedem PDF steht, dass es nur für Roleplay gilt.</p>
+    <% if (!items || items.length === 0) { %>
+      <p style="margin-top:16px;">Dir wurde noch kein Strafbescheid zugestellt.</p>
+    <% } else { %>
+      <% items.forEach(function(item) { %>
+        <div style="border-top:1px solid var(--border,#333);padding:16px 0;margin-top:8px;">
+          <p class="thread-meta">
+            <% if (!item.pdf_read_at) { %><span class="status-badge active">Neu</span> · <% } %>
+            <span class="status-badge <%= (item.payment_status === 'paid' || item.payment_status === 'waived') ? 'active' : 'disabled' %>"><%= typeof formatAktePaymentLabel === 'function' ? formatAktePaymentLabel(item) : (item.payment_status || 'offen') %></span>
+            · zugestellt <%= item.pdf_sent_at || item.created_at %>
+          </p>
+          <h3 style="margin:4px 0;"><%= item.title || 'Strafbescheid' %></h3>
+          <% if (item.meta) { %><p><strong>Details / Betrag:</strong> <%= item.meta %></p><% } %>
+          <% if (item.paid_note && (item.payment_status === 'paid' || item.payment_status === 'waived')) { %>
+            <p class="thread-meta">Hinweis der Polizei: <%= item.paid_note %></p>
+          <% } %>
+          <p style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="button" href="<%= basePath %>/<%= item.id %>">Ansehen</a>
+            <a class="button gray" href="<%= basePath %>/<%= item.id %>/pdf">PDF öffnen</a>
+          </p>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

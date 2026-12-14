@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= category.title %> - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<%- include('partials/project-body-attrs') %>
+<div class="wrapper">
+<% const isCustomDomain = typeof customDomainProject !== 'undefined' && customDomainProject; %>
+  <header class="site-header">
+    <div class="site-brand project-header">
+      <% if (project.logo_url) { %>
+        <img class="project-logo" src="<%= project.logo_url %>" alt="<%= project.name %> Logo">
+      <% } %>
+      <div>
+        <h1><%= category.title %></h1>
+        <p><%= category.description %></p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= isCustomDomain ? '/' : '/forum/' + project.slug %>" class="button gray">Zurück</a>
+      <a href="/forum" class="button gray">Alle Projekte</a>
+      <% if (currentUser) { %>
+        <%- include('partials/project-admin-link') %>
+        <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+<button type="submit" class="button gray">Logout</button>
+        </form>
+      <% } else { %>
+        <a href="<%= isCustomDomain ? '/login' : '/forum/' + project.slug + '/login' %>" class="button gray">Login</a>
+        <a href="<%= isCustomDomain ? '/register' : '/forum/' + project.slug + '/register' %>" class="button">Registrieren</a>
+      <% } %>
+    </div>
+  </header>
+
+  <%- include('partials/visitor-feature-nav') %>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <div class="card">
+    <% if (threads.length === 0) { %>
+      <p>Diese Kategorie ist noch leer. Erstelle den ersten Beitrag.</p>
+    <% } else { %>
+      <ul class="thread-list">
+        <% threads.forEach(thread => { %>
+          <li class="thread-card<%= thread.is_pinned ? ' thread-pinned' : '' %>">
+            <a href="/thread/<%= thread.id %>"><h2>
+              <% if (thread.is_pinned) { %><span class="meta-pill">Angepinnt</span> <% } %>
+              <% if (thread.write_mode === 'admin_only') { %><span class="meta-pill">Nur Admins</span> <% } %>
+              <%= thread.title %>
+            </h2></a>
+            <p class="thread-meta">Erstellt von <strong><% if (thread.user_id && typeof memberProfileBase !== 'undefined' && memberProfileBase) { %><a href="<%= memberProfileBase %>/<%= thread.user_id %>"><%= thread.author || 'Gast' %></a><% } else { %><%= thread.author || 'Gast' %><% } %></strong> • Antworten: <%= thread.replies %> • Gesehen: <%= thread.views || 0 %> • zuletzt aktualisiert <%= thread.updated_at %></p>
+            <p class="preserve-lines"><%- formatPlainText(thread.content) %></p>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </div>
+
+  <div class="form-card">
+    <h2>Neues Thema erstellen</h2>
+    <% if (!currentUser) { %>
+      <p class="thread-meta">Bitte <a href="<%= isCustomDomain ? '/login' : '/forum/' + project.slug + '/login' %>">anmelden</a>, um ein Thema zu erstellen.</p>
+    <% } else if (!canCreateThreads) { %>
+      <p class="thread-meta"><%= category.write_mode === 'admin_only' ? 'In diesem Bereich dürfen nur Admins Threads erstellen.' : 'Nur Projektadmins dürfen hier neue Threads erstellen.' %></p>
+    <% } else { %>
+      <form action="<%= isCustomDomain ? '/category/' + category.slug + '/new-thread' : '/forum/' + project.slug + '/category/' + category.slug + '/new-thread' %>" method="post">
+      <%- include('partials/csrf-field') %>
+        <label for="title">Titel</label>
+        <input id="title" name="title" type="text" required>
+        <label for="content">Inhalt</label>
+        <textarea id="content" name="content" required></textarea>
+        <p class="thread-meta">Mit <strong>Enter</strong> startest du eine neue Zeile — so bleibt dein Text auch nach dem Absenden getrennt.</p>
+        <% if (typeof isForumAdmin !== 'undefined' && isForumAdmin) { %>
+          <label>
+            <input type="checkbox" name="admin_only" value="1">
+            Nur Admins dürfen in diesem Thread schreiben (Haupt-Thread)
+          </label>
+          <label>
+            <input type="checkbox" name="is_pinned" value="1">
+            Thread oben anpinnen
+          </label>
+        <% } %>
+        <button type="submit" class="button">Thread erstellen</button>
+      </form>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

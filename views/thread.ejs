@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= thread.title %> - <%= thread.project_name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<%- include('partials/project-body-attrs') %>
+<div class="wrapper">
+  <% const isCustomDomain = typeof customDomainProject !== 'undefined' && customDomainProject; %>
+  <header class="site-header">
+    <div class="site-brand project-header">
+      <% if (thread.project_logo) { %>
+        <img class="project-logo" src="<%= thread.project_logo %>" alt="<%= thread.project_name %> Logo">
+      <% } %>
+      <div>
+        <h1><%= thread.title %></h1>
+        <p class="thread-meta">Projekt: <strong><a href="<%= isCustomDomain ? '/' : '/forum/' + thread.project_slug %>"><%= thread.project_name %></a></strong> • Kategorie: <strong><a href="<%= isCustomDomain ? '/category/' + thread.category_slug : '/forum/' + thread.project_slug + '/category/' + thread.category_slug %>"><%= thread.category_title %></a></strong></p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= isCustomDomain ? '/' : '/forum/' + thread.project_slug %>" class="button gray">Zur Kategorie</a>
+      <a href="/forum" class="button gray">Alle Projekte</a>
+      <% if (currentUser) { %>
+        <%- include('partials/project-admin-link') %>
+        <form action="/logout" method="post" style="display:inline;">
+      <%- include('partials/csrf-field') %>
+<button type="submit" class="button gray">Logout</button>
+        </form>
+      <% } else { %>
+        <a href="<%= isCustomDomain ? '/login' : '/forum/' + thread.project_slug + '/login' %>" class="button gray">Login</a>
+        <a href="<%= isCustomDomain ? '/register' : '/forum/' + thread.project_slug + '/register' %>" class="button">Registrieren</a>
+      <% } %>
+    </div>
+  </header>
+
+  <%- include('partials/visitor-feature-nav') %>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <nav class="breadcrumbs">
+    <a href="/forum">Forum</a>
+    <span class="separator">›</span>
+    <a href="<%= isCustomDomain ? '/' : '/forum/' + thread.project_slug %>"><%= thread.project_name %></a>
+    <span class="separator">›</span>
+    <a href="<%= isCustomDomain ? '/category/' + thread.category_slug : '/forum/' + thread.project_slug + '/category/' + thread.category_slug %>"><%= thread.category_title %></a>
+    <span class="separator">›</span>
+    <span><%= thread.title %></span>
+  </nav>
+
+  <div class="card thread-card">
+    <div class="thread-header">
+      <div>
+        <h2>
+          <% if (thread.is_pinned) { %><span class="meta-pill">Angepinnt</span> <% } %>
+          <% if (thread.write_mode === 'admin_only') { %><span class="meta-pill">Nur Admins</span> <% } %>
+          <%= thread.title %>
+        </h2>
+        <p class="thread-meta">Erstellt von <strong><% if (thread.user_id && typeof memberProfileBase !== 'undefined' && memberProfileBase) { %><a href="<%= memberProfileBase %>/<%= thread.user_id %>"><%= thread.author || 'Gast' %></a><% } else { %><%= thread.author || 'Gast' %><% } %></strong> am <%= thread.created_at %></p>
+      </div>
+      <div class="thread-stats">
+        <span class="meta-pill">Gesehen: <strong><%= thread.views || 0 %></strong></span>
+        <span class="meta-pill">Kategorie: <strong><%= thread.category_title %></strong></span>
+        <% if (typeof isForumAdmin !== 'undefined' && isForumAdmin) { %>
+          <a href="/admin/project/<%= thread.project_slug %>/thread/<%= thread.id %>/edit" class="button gray small">Bearbeiten</a>
+        <% } %>
+      </div>
+    </div>
+    <div class="thread-body"><%- formatPlainText(thread.content) %></div>
+    <% if (canDeletePosts && thread.content) { %>
+      <form action="<%= isCustomDomain ? '/threads/' + thread.id + '/opening/delete' : '/forum/' + thread.project_slug + '/threads/' + thread.id + '/opening/delete' %>" method="post" style="margin-top: 12px;" onsubmit="return confirm('Eröffnungsbeitrag wirklich löschen?');">
+      <%- include('partials/csrf-field') %>
+        <button type="submit" class="button gray small">Eröffnungsbeitrag löschen</button>
+      </form>
+    <% } %>
+  </div>
+
+  <div class="card post-list">
+    <div class="card-footer">
+      <h2>Kommentare</h2>
+      <span class="meta-pill"><strong><%= posts.length %></strong> Antworten</span>
+    </div>
+    <% if (posts.length === 0) { %>
+      <p class="thread-meta">Noch keine Antworten. Sei der Erste!</p>
+    <% } %>
+    <% posts.forEach(post => { %>
+      <div class="post-card">
+        <div class="post-card-header">
+          <div>
+            <h3><% if (post.user_id && typeof memberProfileBase !== 'undefined' && memberProfileBase) { %><a href="<%= memberProfileBase %>/<%= post.user_id %>"><%= post.author || 'Gast' %></a><% } else { %><%= post.author || 'Gast' %><% } %></h3>
+            <span class="post-meta"><%= post.created_at %></span>
+          </div>
+          <% if (canDeletePosts) { %>
+            <form action="<%= isCustomDomain ? '/posts/' + post.id + '/delete' : '/forum/' + thread.project_slug + '/posts/' + post.id + '/delete' %>" method="post" style="margin-left: auto;" onsubmit="return confirm('Diese Nachricht wirklich löschen?');">
+      <%- include('partials/csrf-field') %>
+              <input type="hidden" name="thread_id" value="<%= thread.id %>">
+              <button type="submit" class="button gray small">Löschen</button>
+            </form>
+          <% } %>
+        </div>
+        <div class="post-body"><%- formatPlainText(post.content) %></div>
+      </div>
+    <% }) %>
+  </div>
+
+  <div class="form-card">
+    <h2>Antwort schreiben</h2>
+    <% if (!currentUser) { %>
+      <p class="thread-meta">Bitte <a href="<%= isCustomDomain ? '/login' : '/forum/' + thread.project_slug + '/login' %>">anmelden</a>, um zu antworten.</p>
+    <% } else if (!canReply) { %>
+      <p class="thread-meta">In diesem Thread dürfen nur Admins antworten. Du kannst den Inhalt lesen, aber nicht kommentieren.</p>
+    <% } else { %>
+      <form action="/thread/<%= thread.id %>/reply" method="post">
+      <%- include('partials/csrf-field') %>
+        <label for="content">Antwort</label>
+        <textarea id="content" name="content" required></textarea>
+        <p class="thread-meta">Mit <strong>Enter</strong> startest du eine neue Zeile — so bleibt dein Text auch nach dem Absenden getrennt.</p>
+        <button type="submit" class="button">Antwort absenden</button>
+      </form>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= event.title %> - Event</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<%- include('partials/project-body-attrs') %>
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1><%= event.title %></h1>
+        <p><%= formatEventDateLabel(event.starts_at) %><% if (event.ends_at) { %> – <%= formatEventDateLabel(event.ends_at) %><% } %></p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= eventsPath %>" class="button gray">Kalender</a>
+      <a href="<%= homePath %>" class="button gray">Home</a>
+    </div>
+  </header>
+
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: 'events' }) %>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+
+  <div class="card admin-card">
+    <p class="project-meta">
+      <span class="status-badge <%= event.status === 'scheduled' && !isPast ? 'active' : 'disabled' %>">
+        <%= event.status === 'completed' ? 'Beendet' : (event.status === 'cancelled' ? 'Abgesagt' : (isPast ? 'Vergangen' : 'Geplant')) %>
+      </span>
+      <% if (event.location) { %> · Ort: <strong><%= event.location %></strong><% } %>
+      · Anmeldungen: <strong><%= event.going_count || 0 %><% if (event.capacity) { %>/<%= event.capacity %><% } %></strong>
+    </p>
+
+    <% if (event.description) { %>
+      <p class="preserve-lines" style="margin:16px 0;"><%= event.description %></p>
+    <% } %>
+
+    <% if (!isLoggedIn) { %>
+      <div class="alert warning">Melde dich an, um dich für dieses Event einzutragen.</div>
+    <% } else if (event.status === 'scheduled' && !isPast) { %>
+      <% if (userGoing) { %>
+        <form action="<%= eventsPath %>/<%= event.id %>/leave" method="post" onsubmit="return confirm('Anmeldung wirklich zurückziehen?');">
+          <%- include('partials/csrf-field') %>
+          <p class="thread-meta" style="margin-bottom:10px;">Du bist für dieses Event angemeldet.</p>
+          <button type="submit" class="button gray">Abmelden</button>
+        </form>
+      <% } else if (isFull) { %>
+        <div class="alert warning">Dieses Event ist ausgebucht.</div>
+      <% } else { %>
+        <form action="<%= eventsPath %>/<%= event.id %>/join" method="post">
+          <%- include('partials/csrf-field') %>
+          <label for="note">Notiz (optional)</label>
+          <input id="note" type="text" name="note" maxlength="200" placeholder="z. B. Charaktername">
+          <button type="submit" class="button" style="margin-top:10px;">Anmelden</button>
+        </form>
+      <% } %>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

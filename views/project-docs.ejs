@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dokumentation - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %> docs-body">
+<%- include('partials/docs-shell', { project, basePath, homePath, docsView, isDocsHome: true }) %>
+
+    <div class="docs-hero">
+      <h1>Dokumentation</h1>
+      <p>Willkommen in der Dokumentation von <strong><%= project.name %></strong>. Hier findest du Regeln, Guides und Wissen für deine Community — sortiert nach Kategorien wie bei einer professionellen Wissensdatenbank.</p>
+      <div class="docs-stats">
+        <span class="docs-stat-pill"><%= docsView.totalArticles %> Seiten</span>
+        <span class="docs-stat-pill"><%= docsView.categories.length %> Kategorien</span>
+      </div>
+    </div>
+
+    <% if (!pages || pages.length === 0) { %>
+      <div class="docs-empty">
+        <p>Noch keine Dokumentationsseiten veröffentlicht.</p>
+      </div>
+    <% } else { %>
+      <div class="docs-search-panel">
+        <label for="docs-main-search"><strong>Dokumentation durchsuchen</strong></label>
+        <input type="search" id="docs-main-search" placeholder="Titel oder Inhalt suchen…" autocomplete="off">
+        <div id="docs-main-search-results" class="docs-search-results" hidden></div>
+      </div>
+
+      <p class="thread-meta" style="margin-bottom:1.5rem;">Nutze die Navigation links oder die Kategorien unten. Übergeordnete Seiten dienen als Kapitel, Unterseiten als einzelne Artikel.</p>
+
+      <% docsView.categories.forEach(function(category) { %>
+        <section class="docs-category-section">
+          <div class="docs-category-header">
+            <div>
+              <h2><%= category.page.title %></h2>
+              <% if (category.excerpt) { %><p><%= category.excerpt %></p><% } %>
+            </div>
+            <a href="<%= basePath %>/<%= category.page.slug %>" class="button gray">Kategorie öffnen</a>
+          </div>
+
+          <% if (category.articles.length === 0) { %>
+            <div class="docs-article-grid">
+              <a class="docs-article-card" href="<%= basePath %>/<%= category.page.slug %>">
+                <h3><%= category.page.title %></h3>
+                <% if (category.excerpt) { %><p><%= category.excerpt %></p><% } %>
+                <span class="docs-card-arrow">Seite lesen →</span>
+              </a>
+            </div>
+          <% } else { %>
+            <div class="docs-article-grid">
+              <% category.articles.forEach(function(article) { %>
+                <a class="docs-article-card" href="<%= basePath %>/<%= article.page.slug %>">
+                  <h3><%= article.page.title %></h3>
+                  <% if (article.excerpt) { %><p><%= article.excerpt %></p><% } else { %><p>Artikel in dieser Kategorie.</p><% } %>
+                  <span class="docs-card-arrow">Weiterlesen →</span>
+                </a>
+                <% article.subArticles.forEach(function(sub) { %>
+                  <a class="docs-article-card" href="<%= basePath %>/<%= sub.page.slug %>">
+                    <h3><%= sub.page.title %></h3>
+                    <% if (sub.excerpt) { %><p><%= sub.excerpt %></p><% } %>
+                    <span class="docs-card-arrow">Weiterlesen →</span>
+                  </a>
+                <% }); %>
+              <% }); %>
+            </div>
+          <% } %>
+        </section>
+      <% }); %>
+
+    <% } %>
+
+<%- include('partials/docs-shell-end') %>
+</body>
+</html>

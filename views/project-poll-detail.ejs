@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= poll.title %> - Umfrage</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+  <style>
+    .poll-option {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 12px 14px; margin: 8px 0; border-radius: 12px;
+      border: 1px solid rgba(148,163,184,0.18); background: rgba(15,23,42,0.28);
+    }
+    .poll-bar-track {
+      height: 8px; border-radius: 999px; background: rgba(148,163,184,0.18); margin-top: 8px; overflow: hidden;
+    }
+    .poll-bar-fill { height: 100%; border-radius: 999px; background: var(--accent, #a855f7); }
+    .poll-result-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 0.86rem; color: var(--muted); margin-top: 4px; }
+  </style>
+</head>
+<%- include('partials/project-body-attrs') %>
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1><%= poll.title %></h1>
+        <p>
+          <span class="status-badge <%= poll.status === 'open' ? 'active' : 'disabled' %>">
+            <%= poll.status === 'open' ? 'Offen' : 'Geschlossen' %>
+          </span>
+          <% if (poll.author_name) { %> · von <%= poll.author_name %><% } %>
+        </p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= pollsPath %>" class="button gray">Alle Umfragen</a>
+      <a href="<%= homePath %>" class="button gray">Home</a>
+    </div>
+  </header>
+
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: 'polls' }) %>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+
+  <div class="card admin-card">
+    <% if (poll.description) { %>
+      <p class="preserve-lines" style="margin-bottom:16px;"><%= poll.description %></p>
+    <% } %>
+
+    <% if (poll.status === 'open' && isLoggedIn) { %>
+      <form action="<%= pollsPath %>/<%= poll.id %>/vote" method="post">
+        <%- include('partials/csrf-field') %>
+        <p class="thread-meta" style="margin-bottom:10px;">
+          <%= poll.allow_multiple ? 'Mehrfachauswahl möglich.' : 'Eine Option wählen.' %>
+          <% if (hasVoted) { %> Du hast bereits abgestimmt — erneutes Speichern überschreibt deine Stimme.<% } %>
+        </p>
+        <% poll.options.forEach(opt => { %>
+          <label class="poll-option">
+            <input type="<%= poll.allow_multiple ? 'checkbox' : 'radio' %>" name="option_id" value="<%= opt.id %>" <%= votedOptionIds.includes(opt.id) ? 'checked' : '' %> <%= poll.allow_multiple ? '' : 'required' %>>
+            <span><%= opt.label %></span>
+          </label>
+        <% }) %>
+        <button type="submit" class="button" style="margin-top:12px;">Stimme speichern</button>
+      </form>
+    <% } else if (poll.status === 'open' && !isLoggedIn) { %>
+      <div class="alert warning">Melde dich an, um abzustimmen.</div>
+    <% } %>
+
+    <% if (showResults) { %>
+      <h2 style="margin-top:24px;">Ergebnisse</h2>
+      <p class="thread-meta"><%= poll.totalVotes || 0 %> Stimme<%= (poll.totalVotes || 0) === 1 ? '' : 'n' %> insgesamt</p>
+      <% poll.options.forEach(opt => { %>
+        <div style="margin:14px 0;">
+          <strong><%= opt.label %></strong>
+          <div class="poll-result-meta"><span><%= opt.votes %> Stimmen</span><span><%= opt.percent %>%</span></div>
+          <div class="poll-bar-track"><div class="poll-bar-fill" style="width:<%= opt.percent %>%;"></div></div>
+        </div>
+      <% }) %>
+    <% } else if (poll.status === 'open') { %>
+      <p class="thread-meta" style="margin-top:16px;">Ergebnisse werden nach deiner Abstimmung angezeigt.</p>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

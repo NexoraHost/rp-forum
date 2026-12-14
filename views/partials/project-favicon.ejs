@@ -1,0 +1,19 @@
+<% if (typeof project !== 'undefined' && project && project.favicon_url) { %>
+  <link rel="icon" href="<%= project.favicon_url %>">
+<% } %>
+<%
+  const googleFontHref = (typeof getProjectGoogleFontHref === 'function' && typeof project !== 'undefined' && project)
+    ? getProjectGoogleFontHref(project)
+    : '';
+  const safeCustomCss = (typeof sanitizeCustomCss === 'function' && typeof project !== 'undefined' && project)
+    ? sanitizeCustomCss(project.custom_css || '')
+    : '';
+%>
+<% if (googleFontHref) { %>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="<%= googleFontHref %>">
+<% } %>
+<% if (safeCustomCss) { %>
+  <style id="project-custom-css"><%- safeCustomCss %></style>
+<% } %>

@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Design – <%= project.name %></title>
+  <%- include('partials/project-favicon', { project }) %>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <link rel="stylesheet" href="/css/design-cms.css?v=studio-6">
+  <link id="design-preview-font" rel="stylesheet" href="<%= typeof projectGoogleFontHref !== 'undefined' && projectGoogleFontHref ? projectGoogleFontHref : '' %>"<%= !(typeof projectGoogleFontHref !== 'undefined' && projectGoogleFontHref) ? ' disabled' : '' %>>
+</head>
+<body class="design-cms-page">
+<%
+  const themesList = typeof themes !== 'undefined' ? themes : [];
+  const fontsList = typeof fonts !== 'undefined' ? fonts : [];
+  const colorsList = typeof colors !== 'undefined' ? colors : [];
+  const layoutsList = typeof layoutVariants !== 'undefined' ? layoutVariants : [];
+  const headersList = typeof headerVariants !== 'undefined' ? headerVariants : [];
+  const backgroundsList = typeof backgroundVariants !== 'undefined' ? backgroundVariants : [];
+  const presetsList = typeof designPresets !== 'undefined' ? designPresets : [];
+  const blocks = typeof homeBlocks !== 'undefined' ? homeBlocks : [];
+  const blockOpts = typeof homeBlockOptions !== 'undefined' ? homeBlockOptions : [];
+  const blockLabels = {};
+  blockOpts.forEach(opt => { blockLabels[opt.id] = opt.label; });
+  const navCfg = typeof navConfig !== 'undefined' ? navConfig : { order: [], labels: {} };
+  const navOpts = typeof navItemOptions !== 'undefined' ? navItemOptions : [];
+  const navLabels = {};
+  navOpts.forEach(opt => { navLabels[opt.key] = opt.label; });
+  const colorPreview = {
+    default: '#a855f7',
+    sunrise: '#fb7185',
+    ice: '#38bdf8',
+    forest: '#22c55e',
+    neon: '#8b5cf6',
+    crimson: '#ef4444',
+    amber: '#f59e0b',
+    ocean: '#0ea5e9',
+    slate: '#64748b',
+    rose: '#e11d48',
+    lime: '#84cc16',
+    indigo: '#6366f1',
+    gold: '#eab308',
+    mono: '#e5e7eb',
+    arctic: '#67e8f9',
+    ember: '#f97316',
+    teal: '#14b8a6',
+    violet: '#c026d3',
+    sand: '#d6a36a',
+    cyber: '#22d3ee',
+    blood: '#991b1b',
+    mint: '#5eead4',
+    copper: '#b45309',
+    lavender: '#c4b5fd',
+    steel: '#64748b',
+    honey: '#f59e0b',
+    navy: '#1e3a8a',
+    poison: '#a3e635'
+  };
+  const panelMeta = {
+    presets: { title: 'Design-Vorlagen', hint: 'Ein Klick setzt Theme, Farben und Layout. Danach kannst du alles weiter feintunen.' },
+    branding: { title: 'Branding', hint: 'Logo, Banner und Favicon. Bilder separat speichern.' },
+    theme: { title: 'Theme & Schrift', hint: 'Formensprache und Typografie für das gesamte Forum.' },
+    colors: { title: 'Farben', hint: 'Palette als Startpunkt, danach jede Farbe einzeln setzen.' },
+    style: { title: 'Form & Typografie', hint: 'Schriftgröße, Rundungen und Abstände unabhängig vom Theme.' },
+    look: { title: 'Look & Feinschliff', hint: 'Buttons, Schatten, Karten, Breite und visuelle Details.' },
+    effects: { title: 'Effekte & Ausdruck', hint: 'Nav, Hero, Listen, Akzente, Textur, Motion – hier entsteht der echte Charakter.' },
+    layout: { title: 'Layout & Header', hint: 'Struktur der Seite und Ausrichtung des Headers.' },
+    home: { title: 'Startseiten-Blöcke', hint: 'Blöcke aktivieren und sortieren – Vorschau aktualisiert sich sofort.' },
+    nav: { title: 'Modul-Navigation', hint: 'Reihenfolge und Bezeichnungen der Feature-Leiste.' },
+    css: { title: 'Custom CSS', hint: 'Volle Kontrolle für Fortgeschrittene. Gefährliche Konstrukte werden gefiltert.' }
+  };
+%>
+<div class="wrapper">
+  <div class="design-cms-topbar">
+    <div class="design-cms-topbar-brand">
+      <div class="design-cms-mark" aria-hidden="true"></div>
+      <div>
+        <h1>Design Studio</h1>
+        <p><%= project.name %></p>
+      </div>
+    </div>
+    <div class="design-cms-status" id="design-cms-status" data-clean-label="Gespeichert" data-dirty-label="Ungespeicherte Änderungen">
+      <span class="design-cms-status-dot" aria-hidden="true"></span>
+      <span class="design-cms-status-text">Gespeichert</span>
+    </div>
+    <div class="design-cms-topbar-actions">
+      <a href="/admin/project/<%= project.slug %>" class="button gray">Admin</a>
+      <a href="/forum/<%= project.slug %>" class="button gray" target="_blank" rel="noopener">Forum</a>
+      <button type="submit" form="design-cms-form" class="button">Speichern</button>
+    </div>
+  </div>
+
+  <% if (flash) { %>
+    <div class="design-cms-notice">
+      <div class="alert <%= flash.type %>"><%= flash.text %></div>
+    </div>
+  <% } %>
+
+  <form id="design-cms-form" action="/admin/project/<%= project.slug %>/design" method="post">
+    <%- include('partials/csrf-field') %>
+    <input type="hidden" id="design_preset" name="design_preset" value="">
+    <input type="hidden" id="theme_variant" name="theme_variant" value="<%= project.theme_variant || 'modern' %>">
+    <input type="hidden" id="font_variant" name="font_variant" value="<%= project.font_variant || 'sans' %>">
+    <input type="hidden" id="color_variant" name="color_variant" value="<%= project.color_variant || 'default' %>">
+    <input type="hidden" id="layout_variant" name="layout_variant" value="<%= project.layout_variant || 'classic' %>">
+    <input type="hidden" id="background_variant" name="background_variant" value="<%= project.background_variant || 'none' %>">
+    <input type="hidden" id="header_variant" name="header_variant" value="<%= project.header_variant || 'logo-left' %>">
+    <input type="hidden" id="font_size_variant" name="font_size_variant" value="<%= project.font_size_variant || 'md' %>">
+    <input type="hidden" id="radius_variant" name="radius_variant" value="<%= project.radius_variant || 'theme' %>">
+    <input type="hidden" id="density_variant" name="density_variant" value="<%= project.density_variant || 'normal' %>">
+    <input type="hidden" id="button_style_variant" name="button_style_variant" value="<%= project.button_style_variant || 'gradient' %>">
+    <input type="hidden" id="shadow_style_variant" name="shadow_style_variant" value="<%= project.shadow_style_variant || 'soft' %>">
+    <input type="hidden" id="content_width_variant" name="content_width_variant" value="<%= project.content_width_variant || 'normal' %>">
+    <input type="hidden" id="card_style_variant" name="card_style_variant" value="<%= project.card_style_variant || 'theme' %>">
+    <input type="hidden" id="border_weight_variant" name="border_weight_variant" value="<%= project.border_weight_variant || 'normal' %>">
+    <input type="hidden" id="logo_size_variant" name="logo_size_variant" value="<%= project.logo_size_variant || 'md' %>">
+    <input type="hidden" id="heading_style_variant" name="heading_style_variant" value="<%= project.heading_style_variant || 'normal' %>">
+    <input type="hidden" id="nav_style_variant" name="nav_style_variant" value="<%= project.nav_style_variant || 'pills' %>">
+    <input type="hidden" id="hero_style_variant" name="hero_style_variant" value="<%= project.hero_style_variant || 'classic' %>">
+    <input type="hidden" id="list_style_variant" name="list_style_variant" value="<%= project.list_style_variant || 'cards' %>">
+    <input type="hidden" id="accent_style_variant" name="accent_style_variant" value="<%= project.accent_style_variant || 'none' %>">
+    <input type="hidden" id="texture_variant" name="texture_variant" value="<%= project.texture_variant || 'none' %>">
+    <input type="hidden" id="motion_variant" name="motion_variant" value="<%= project.motion_variant || 'subtle' %>">
+    <input type="hidden" id="contrast_variant" name="contrast_variant" value="<%= project.contrast_variant || 'normal' %>">
+    <% const colorFieldDefs = typeof designColorFields !== 'undefined' ? designColorFields : []; %>
+    <% colorFieldDefs.forEach(field => { %>
+      <input type="hidden" id="<%= field.id %>" name="<%= field.id %>" value="<%= project[field.id] || '' %>">
+    <% }) %>
+    <input type="hidden" id="home_block_order" name="home_block_order" value="<%= blocks.map(b => b.id).join(',') %>">
+    <input type="hidden" id="nav_order" name="nav_order" value="<%= (navCfg.order || []).join(',') %>">
+
+    <div class="design-cms-shell">
+      <aside class="design-cms-rail" aria-label="Design-Bereiche">
+        <nav class="design-cms-nav">
+          <button type="button" class="design-cms-nav-btn is-active" data-panel="presets"><span class="ico">◆</span>Vorlagen</button>
+          <button type="button" class="design-cms-nav-btn" data-panel="branding"><span class="ico">▣</span>Brand</button>
+          <button type="button" class="design-cms-nav-btn" data-panel="theme"><span class="ico">◐</span>Theme</button>
+          <button type="button" class="design-cms-nav-btn" data-panel="colors"><span class="ico">◍</span>Farben</button>
+          <button type="button" class="design-cms-nav-btn" data-panel="style"><span class="ico">Aa</span>Typo</button>
+          <button type="button" class="design-cms-nav-btn" data-panel="look"><span class="ico">✦</span>Look</button>
+          <button type="button" class="design-cms-nav-btn" data-panel="effects"><span class="ico">✧</span>Effekt</button>
+          <button type="button" class="design-cms-nav-btn" data-panel="layout"><span class="ico">▦</span>Layout</button>
+          <button type="button" class="design-cms-nav-btn" data-panel="home"><span class="ico">⌂</span>Home</button>
+          <button type="button" class="design-cms-nav-btn" data-panel="nav"><span class="ico">☰</span>Nav</button>
+          <button type="button" class="design-cms-nav-btn" data-panel="css"><span class="ico">{ }</span>CSS</button>
+        </nav>
+      </aside>
+
+      <aside class="design-cms-sidebar">
+        <div class="design-cms-inspector-head">
+          <p class="eyebrow">Inspector</p>
+          <h2 id="design-cms-panel-title"><%= panelMeta.presets.title %></h2>
+          <p class="hint" id="design-cms-panel-hint"><%= panelMeta.presets.hint %></p>
+        </div>
+        <div class="design-cms-panels">
+          <section class="design-cms-panel is-active" data-panel="presets" data-title="<%= panelMeta.presets.title %>" data-hint="<%= panelMeta.presets.hint %>">
+            <h2>Design-Vorlagen</h2>
+            <p class="hint">Ein Klick setzt Theme, Farben und Layout. Danach kannst du alles weiter feintunen.</p>
+            <div class="design-cms-option-grid">
+              <% presetsList.forEach(preset => { %>
+                <button type="button" class="design-cms-option" data-preset='<%= JSON.stringify(preset).replace(/'/g, "&#39;") %>'>
+                  <strong><%= preset.label %></strong>
+                  <span><%= preset.description %></span>
+                </button>
+              <% }) %>
+            </div>
+          </section>
+
+          <section class="design-cms-panel" data-panel="branding" data-title="<%= panelMeta.branding.title %>" data-hint="<%= panelMeta.branding.hint %>">
+            <h2>Branding</h2>
+            <p class="hint">Logo, Banner und Favicon separat speichern. Theme/Farben speicherst du unten mit „Design speichern“.</p>
+
+            <div class="design-cms-field">
+              <label for="project_logo">Logo</label>
+              <div class="design-cms-media-preview">
+                <% if (project.logo_url) { %>
+                  <img class="logo" id="logo-preview-img" src="<%= project.logo_url %>" alt="Logo">
+                <% } else { %>
+                  <img class="logo" id="logo-preview-img" alt="Logo" hidden>
+                <% } %>
+              </div>
+              <input id="project_logo" type="file" accept="image/*">
+            </div>
+
+            <div class="design-cms-field">
+              <label for="project_banner">Header-Banner</label>
+              <div class="design-cms-media-preview">
+                <% if (project.banner_url) { %>
+                  <img class="banner" id="banner-preview-img" src="<%= project.banner_url %>" alt="Banner">
+                <% } else { %>
+                  <img class="banner" id="banner-preview-img" alt="Banner" hidden>
+                <% } %>
+              </div>
+              <input id="project_banner" type="file" accept="image/*">
+              <p class="hint">Sichtbar beim Header-Stil „Mit Banner“.</p>
+            </div>
+
+            <div class="design-cms-field">
+              <label for="project_favicon">Favicon</label>
+              <div class="design-cms-media-preview">
+                <% if (project.favicon_url) { %>
+                  <img class="favicon" id="favicon-preview-img" src="<%= project.favicon_url %>" alt="Favicon">
+                <% } else { %>
+                  <img class="favicon" id="favicon-preview-img" alt="Favicon" hidden>
+                <% } %>
+              </div>
+              <input id="project_favicon" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+            </div>
+
+            <button type="button" class="button" id="save-branding-btn">Bilder speichern</button>
+          </section>
+
+          <section class="design-cms-panel" data-panel="theme" data-title="<%= panelMeta.theme.title %>" data-hint="<%= panelMeta.theme.hint %>">
+            <h2>Theme &amp; Schrift</h2>
+            <p class="hint">Formensprache und Typografie für das gesamte Forum.</p>
+
+            <div class="design-cms-field">
+              <label>Design-Variante</label>
+              <div class="design-cms-option-grid">
+                <% themesList.forEach(theme => { %>
+                  <button type="button" class="design-cms-option<%= (project.theme_variant || 'modern') === theme.key ? ' is-active' : '' %>" data-set="theme_variant" data-value="<%= theme.key %>">
+                    <strong><%= theme.label %></strong>
+                    <span><%= theme.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+
+            <div class="design-cms-field">
+              <label>Schriftart</label>
+              <div class="design-cms-option-grid">
+                <% fontsList.forEach(font => { %>
+                  <button type="button" class="design-cms-option<%= (project.font_variant || 'sans') === font.key ? ' is-active' : '' %>" data-set="font_variant" data-value="<%= font.key %>">
+                    <strong><%= font.label %></strong>
+                    <span><%= font.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+          </section>
+
+          <section class="design-cms-panel" data-panel="colors" data-title="<%= panelMeta.colors.title %>" data-hint="<%= panelMeta.colors.hint %>">
+            <h2>Farben</h2>
+            <p class="hint">Palette als Startpunkt, danach jede Farbe einzeln setzen. Leer = Standard der Palette.</p>
+
+            <div class="design-cms-field">
+              <label>Farbpalette</label>
+              <div class="design-cms-swatch-row">
+                <% colorsList.forEach(color => { %>
+                  <button type="button" class="design-cms-swatch<%= (project.color_variant || 'default') === color.key ? ' is-active' : '' %>" data-set="color_variant" data-value="<%= color.key %>" title="<%= color.label %>">
+                    <span class="box" style="background:<%= color.swatch || colorPreview[color.key] || '#64748b' %>"></span>
+                    <span class="lbl"><%= color.label %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+
+            <div class="design-cms-field">
+              <label>Hintergrund-Vorlage</label>
+              <div class="design-cms-option-grid two">
+                <% backgroundsList.forEach(bg => { %>
+                  <button type="button" class="design-cms-option<%= (project.background_variant || 'none') === bg.key ? ' is-active' : '' %>" data-set="background_variant" data-value="<%= bg.key %>">
+                    <strong><%= bg.label %></strong>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+
+            <% colorFieldDefs.forEach(field => { %>
+              <div class="design-cms-field">
+                <label for="<%= field.id %>_hex"><%= field.label %></label>
+                <div class="design-cms-color-row">
+                  <input id="<%= field.id %>_picker" type="color" value="<%= project[field.id] || field.fallback %>">
+                  <input id="<%= field.id %>_hex" class="hex-input" type="text" value="<%= project[field.id] || '' %>" placeholder="#rrggbb" maxlength="7">
+                  <div class="sample" id="<%= field.id %>_sample">Aa</div>
+                </div>
+                <button type="button" class="design-cms-btn-ghost" style="margin-top:8px;" data-clear-color="<%= field.id %>">Zurücksetzen</button>
+              </div>
+            <% }) %>
+          </section>
+
+          <section class="design-cms-panel" data-panel="style" data-title="<%= panelMeta.style.title %>" data-hint="<%= panelMeta.style.hint %>">
+            <h2>Form &amp; Typografie</h2>
+            <p class="hint">Schriftgröße, Rundungen und Abstände unabhängig vom Theme steuern.</p>
+            <% const fontSizes = typeof fontSizeOptions !== 'undefined' ? fontSizeOptions : []; %>
+            <% const radii = typeof radiusOptions !== 'undefined' ? radiusOptions : []; %>
+            <% const densities = typeof densityOptions !== 'undefined' ? densityOptions : []; %>
+
+            <div class="design-cms-field">
+              <label>Schriftgröße</label>
+              <div class="design-cms-option-grid two">
+                <% fontSizes.forEach(opt => { %>
+                  <button type="button" class="design-cms-option<%= (project.font_size_variant || 'md') === opt.key ? ' is-active' : '' %>" data-set="font_size_variant" data-value="<%= opt.key %>">
+                    <strong><%= opt.label %></strong>
+                    <span><%= opt.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+
+            <div class="design-cms-field">
+              <label>Ecken / Radien</label>
+              <div class="design-cms-option-grid">
+                <% radii.forEach(opt => { %>
+                  <button type="button" class="design-cms-option<%= (project.radius_variant || 'theme') === opt.key ? ' is-active' : '' %>" data-set="radius_variant" data-value="<%= opt.key %>">
+                    <strong><%= opt.label %></strong>
+                    <span><%= opt.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+
+            <div class="design-cms-field">
+              <label>Dichte / Abstände</label>
+              <div class="design-cms-option-grid">
+                <% densities.forEach(opt => { %>
+                  <button type="button" class="design-cms-option<%= (project.density_variant || 'normal') === opt.key ? ' is-active' : '' %>" data-set="density_variant" data-value="<%= opt.key %>">
+                    <strong><%= opt.label %></strong>
+                    <span><%= opt.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+          </section>
+
+          <section class="design-cms-panel" data-panel="look" data-title="<%= panelMeta.look.title %>" data-hint="<%= panelMeta.look.hint %>">
+            <h2>Look &amp; Feinschliff</h2>
+            <p class="hint">Buttons, Schatten, Karten, Breite und Details – damit sich dein Forum klar von anderen unterscheidet.</p>
+            <% const buttonStyles = typeof buttonStyleOptions !== 'undefined' ? buttonStyleOptions : []; %>
+            <% const shadowStyles = typeof shadowStyleOptions !== 'undefined' ? shadowStyleOptions : []; %>
+            <% const contentWidths = typeof contentWidthOptions !== 'undefined' ? contentWidthOptions : []; %>
+            <% const cardStyles = typeof cardStyleOptions !== 'undefined' ? cardStyleOptions : []; %>
+            <% const borderWeights = typeof borderWeightOptions !== 'undefined' ? borderWeightOptions : []; %>
+            <% const logoSizes = typeof logoSizeOptions !== 'undefined' ? logoSizeOptions : []; %>
+            <% const headingStyles = typeof headingStyleOptions !== 'undefined' ? headingStyleOptions : []; %>
+
+            <div class="design-cms-field">
+              <label>Button-Stil</label>
+              <div class="design-cms-option-grid two">
+                <% buttonStyles.forEach(opt => { %>
+                  <button type="button" class="design-cms-option<%= (project.button_style_variant || 'gradient') === opt.key ? ' is-active' : '' %>" data-set="button_style_variant" data-value="<%= opt.key %>">
+                    <strong><%= opt.label %></strong>
+                    <span><%= opt.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+
+            <div class="design-cms-field">
+              <label>Schatten</label>
+              <div class="design-cms-option-grid">
+                <% shadowStyles.forEach(opt => { %>
+                  <button type="button" class="design-cms-option<%= (project.shadow_style_variant || 'soft') === opt.key ? ' is-active' : '' %>" data-set="shadow_style_variant" data-value="<%= opt.key %>">
+                    <strong><%= opt.label %></strong>
+                    <span><%= opt.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+
+            <div class="design-cms-field">
+              <label>Kartenstil</label>
+              <div class="design-cms-option-grid">
+                <% cardStyles.forEach(opt => { %>
+                  <button type="button" class="design-cms-option<%= (project.card_style_variant || 'theme') === opt.key ? ' is-active' : '' %>" data-set="card_style_variant" data-value="<%= opt.key %>">
+                    <strong><%= opt.label %></strong>
+                    <span><%= opt.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+
+            <div class="design-cms-field">
+              <label>Inhaltsbreite</label>
+              <div class="design-cms-option-grid two">
+                <% contentWidths.forEach(opt => { %>
+                  <button type="button" class="design-cms-option<%= (project.content_width_variant || 'normal') === opt.key ? ' is-active' : '' %>" data-set="content_width_variant" data-value="<%= opt.key %>">
+                    <strong><%= opt.label %></strong>
+                    <span><%= opt.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+
+            <div class="design-cms-field">
+              <label>Rahmenstärke</label>
+              <div class="design-cms-option-grid two">
+                <% borderWeights.forEach(opt => { %>
+                  <button type="button" class="design-cms-option<%= (project.border_weight_variant || 'normal') === opt.key ? ' is-active' : '' %>" data-set="border_weight_variant" data-value="<%= opt.key %>">
+                    <strong><%= opt.label %></strong>
+                    <span><%= opt.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+
+            <div class="design-cms-field">
+              <label>Logo-Größe</label>
+              <div class="design-cms-option-grid two">
+                <% logoSizes.forEach(opt => { %>
+                  <button type="button" class="design-cms-option<%= (project.logo_size_variant || 'md') === opt.key ? ' is-active' : '' %>" data-set="logo_size_variant" data-value="<%= opt.key %>">
+                    <strong><%= opt.label %></strong>
+                    <span><%= opt.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+
+            <div class="design-cms-field">
+              <label>Überschriften</label>
+              <div class="design-cms-option-grid two">
+                <% headingStyles.forEach(opt => { %>
+                  <button type="button" class="design-cms-option<%= (project.heading_style_variant || 'normal') === opt.key ? ' is-active' : '' %>" data-set="heading_style_variant" data-value="<%= opt.key %>">
+                    <strong><%= opt.label %></strong>
+                    <span><%= opt.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+          </section>
+
+          <section class="design-cms-panel" data-panel="effects" data-title="<%= panelMeta.effects.title %>" data-hint="<%= panelMeta.effects.hint %>">
+            <h2>Effekte &amp; Ausdruck</h2>
+            <p class="hint">Jeder Effekt verändert die Vorschau klar sichtbar – Nav, Hero, Listen, Akzente, Textur, Motion und Kontrast.</p>
+            <% const navStyles = typeof navStyleOptions !== 'undefined' ? navStyleOptions : []; %>
+            <% const heroStyles = typeof heroStyleOptions !== 'undefined' ? heroStyleOptions : []; %>
+            <% const listStyles = typeof listStyleOptions !== 'undefined' ? listStyleOptions : []; %>
+            <% const accentStyles = typeof accentStyleOptions !== 'undefined' ? accentStyleOptions : []; %>
+            <% const textures = typeof textureOptions !== 'undefined' ? textureOptions : []; %>
+            <% const motions = typeof motionOptions !== 'undefined' ? motionOptions : []; %>
+            <% const contrasts = typeof contrastOptions !== 'undefined' ? contrastOptions : []; %>
+
+            <div class="design-cms-field">
+              <label>Navigation</label>
+              <div class="design-cms-option-grid two">
+                <% navStyles.forEach(opt => { %>
+                  <button type="button" class="design-cms-option<%= (project.nav_style_variant || 'pills') === opt.key ? ' is-active' : '' %>" data-set="nav_style_variant" data-value="<%= opt.key %>">
+                    <strong><%= opt.label %></strong>
+                    <span><%= opt.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+
+            <div class="design-cms-field">
+              <label>Hero</label>
+              <div class="design-cms-option-grid two">
+                <% heroStyles.forEach(opt => { %>
+                  <button type="button" class="design-cms-option<%= (project.hero_style_variant || 'classic') === opt.key ? ' is-active' : '' %>" data-set="hero_style_variant" data-value="<%= opt.key %>">
+                    <strong><%= opt.label %></strong>
+                    <span><%= opt.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+
+            <div class="design-cms-field">
+              <label>Listen / Kategorien</label>
+              <div class="design-cms-option-grid two">
+                <% listStyles.forEach(opt => { %>
+                  <button type="button" class="design-cms-option<%= (project.list_style_variant || 'cards') === opt.key ? ' is-active' : '' %>" data-set="list_style_variant" data-value="<%= opt.key %>">
+                    <strong><%= opt.label %></strong>
+                    <span><%= opt.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+
+            <div class="design-cms-field">
+              <label>Akzent-Markierung</label>
+              <div class="design-cms-option-grid two">
+                <% accentStyles.forEach(opt => { %>
+                  <button type="button" class="design-cms-option<%= (project.accent_style_variant || 'none') === opt.key ? ' is-active' : '' %>" data-set="accent_style_variant" data-value="<%= opt.key %>">
+                    <strong><%= opt.label %></strong>
+                    <span><%= opt.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+
+            <div class="design-cms-field">
+              <label>Textur</label>
+              <div class="design-cms-option-grid two">
+                <% textures.forEach(opt => { %>
+                  <button type="button" class="design-cms-option<%= (project.texture_variant || 'none') === opt.key ? ' is-active' : '' %>" data-set="texture_variant" data-value="<%= opt.key %>">
+                    <strong><%= opt.label %></strong>
+                    <span><%= opt.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+
+            <div class="design-cms-field">
+              <label>Motion</label>
+              <div class="design-cms-option-grid two">
+                <% motions.forEach(opt => { %>
+                  <button type="button" class="design-cms-option<%= (project.motion_variant || 'subtle') === opt.key ? ' is-active' : '' %>" data-set="motion_variant" data-value="<%= opt.key %>">
+                    <strong><%= opt.label %></strong>
+                    <span><%= opt.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+
+            <div class="design-cms-field">
+              <label>Kontrast</label>
+              <div class="design-cms-option-grid two">
+                <% contrasts.forEach(opt => { %>
+                  <button type="button" class="design-cms-option<%= (project.contrast_variant || 'normal') === opt.key ? ' is-active' : '' %>" data-set="contrast_variant" data-value="<%= opt.key %>">
+                    <strong><%= opt.label %></strong>
+                    <span><%= opt.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+          </section>
+
+          <section class="design-cms-panel" data-panel="layout" data-title="<%= panelMeta.layout.title %>" data-hint="<%= panelMeta.layout.hint %>">
+            <h2>Layout &amp; Header</h2>
+            <p class="hint">Struktur der Seite und Ausrichtung des Headers.</p>
+
+            <div class="design-cms-field">
+              <label>Layout</label>
+              <div class="design-cms-option-grid">
+                <% layoutsList.forEach(layout => { %>
+                  <button type="button" class="design-cms-option<%= (project.layout_variant || 'classic') === layout.key ? ' is-active' : '' %>" data-set="layout_variant" data-value="<%= layout.key %>">
+                    <strong><%= layout.label %></strong>
+                    <span><%= layout.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+
+            <div class="design-cms-field">
+              <label>Header-Stil</label>
+              <div class="design-cms-option-grid">
+                <% headersList.forEach(header => { %>
+                  <button type="button" class="design-cms-option<%= (project.header_variant || 'logo-left') === header.key ? ' is-active' : '' %>" data-set="header_variant" data-value="<%= header.key %>">
+                    <strong><%= header.label %></strong>
+                    <span><%= header.description %></span>
+                  </button>
+                <% }) %>
+              </div>
+            </div>
+          </section>
+
+          <section class="design-cms-panel" data-panel="home" data-title="<%= panelMeta.home.title %>" data-hint="<%= panelMeta.home.hint %>">
+            <h2>Startseiten-Blöcke</h2>
+            <p class="hint">Aktiviere Blöcke und sortiere sie mit Hoch/Runter. Die Vorschau aktualisiert sich sofort.</p>
+            <div class="design-cms-reorder" id="home-blocks-list">
+              <% blocks.forEach(block => { %>
+                <div class="design-cms-reorder-item" data-block-id="<%= block.id %>">
+                  <label>
+                    <input type="checkbox" name="home_block_enabled" value="<%= block.id %>" <%= block.enabled ? 'checked' : '' %>>
+                    <%= blockLabels[block.id] || block.id %>
+                  </label>
+                  <div class="design-cms-reorder-actions">
+                    <button type="button" data-move="up">Hoch</button>
+                    <button type="button" data-move="down">Runter</button>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          </section>
+
+          <section class="design-cms-panel" data-panel="nav" data-title="<%= panelMeta.nav.title %>" data-hint="<%= panelMeta.nav.hint %>">
+            <h2>Modul-Navigation</h2>
+            <p class="hint">Reihenfolge der Feature-Leiste und eigene Bezeichnungen (z.&nbsp;B. „KFZ“ statt „Fahrzeuge“).</p>
+            <div class="design-cms-reorder" id="nav-items-list">
+              <% (navCfg.order || []).forEach(key => { %>
+                <div class="design-cms-reorder-item" data-nav-key="<%= key %>">
+                  <strong style="min-width:120px;font-size:0.84rem;"><%= navLabels[key] || key %></strong>
+                  <input type="text" name="nav_label_<%= key %>" value="<%= (navCfg.labels && navCfg.labels[key]) || '' %>" placeholder="<%= navLabels[key] || key %>" maxlength="40">
+                  <div class="design-cms-reorder-actions">
+                    <button type="button" data-move="up">Hoch</button>
+                    <button type="button" data-move="down">Runter</button>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          </section>
+
+          <section class="design-cms-panel" data-panel="css" data-title="<%= panelMeta.css.title %>" data-hint="<%= panelMeta.css.hint %>">
+            <h2>Custom CSS</h2>
+            <p class="hint">Volle Kontrolle für Fortgeschrittene. Max. 12.000 Zeichen. Gefährliche Konstrukte (@import, javascript:) werden gefiltert.</p>
+            <div class="design-cms-field">
+              <label for="custom_css">Eigenes CSS</label>
+              <textarea id="custom_css" name="custom_css" rows="16" maxlength="12000" placeholder=".hero { box-shadow: none; }&#10;.button { letter-spacing: 0.04em; }" style="width:100%;box-sizing:border-box;border-radius:12px;border:1px solid rgba(148,163,184,0.25);background:rgba(2,6,23,0.55);color:#e2e8f0;padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.8rem;line-height:1.45;"><%= project.custom_css || '' %></textarea>
+            </div>
+          </section>
+        </div>
+
+        <div class="design-cms-savebar">
+          <span class="meta">Live-Vorschau · Speichern macht es öffentlich.</span>
+          <button type="submit" class="button">Design speichern</button>
+        </div>
+      </aside>
+
+      <section class="design-cms-preview-wrap">
+        <div class="design-cms-preview-chrome">
+          <div class="design-cms-browser">
+            <div class="design-cms-browser-bar">
+              <div class="design-cms-traffic" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div class="design-cms-url">🔒 <strong>dein-forum.de</strong>/</div>
+            </div>
+            <div class="design-cms-browser-body">
+          <div id="design-preview"
+               class="design-cms-preview-frame <%= typeof projectBodyClass !== 'undefined' ? projectBodyClass : '' %>"
+               style="<%= typeof projectCssVars !== 'undefined' ? projectCssVars : '' %>">
+            <div class="pv-banner" id="pv-banner"<% if (project.banner_url) { %> style="background-image:url('<%= project.banner_url %>')"<% } %>></div>
+            <div class="pv-header">
+              <div class="pv-brand">
+                <img class="pv-logo<%= project.logo_url ? ' is-visible' : '' %>" id="pv-logo" src="<%= project.logo_url || '' %>" alt="">
+                <div>
+                  <h3 id="pv-title"><%= project.name %></h3>
+                  <p id="pv-desc"><%= project.description || 'Kurzbeschreibung deines RP-Projekts' %></p>
+                </div>
+              </div>
+              <div class="pv-nav" id="pv-nav">
+                <% (navCfg.order || []).slice(0, 5).forEach((key, idx) => { %>
+                  <span class="pv-nav-chip<%= idx === 0 ? ' is-active' : '' %>" data-nav-chip="<%= key %>"><%= (navCfg.labels && navCfg.labels[key]) || navLabels[key] || key %></span>
+                <% }) %>
+              </div>
+            </div>
+            <div class="pv-body" id="pv-body">
+              <div class="pv-card" data-block="hero">
+                <h4>Willkommen</h4>
+                <p>Hero-Bereich mit Projektname, Beschreibung und Einstieg.</p>
+                <div class="pv-actions" data-block="modules">
+                  <span class="pv-btn">Forum öffnen</span>
+                  <span class="pv-btn ghost">Discord</span>
+                </div>
+              </div>
+              <div class="pv-card" data-block="status">
+                <h4>Server-Status</h4>
+                <p>Online · Spieler aktiv · Letzter Check gerade eben</p>
+              </div>
+              <div class="pv-card" data-block="discord">
+                <h4>Discord</h4>
+                <p>Tritt der Community bei – <span class="pv-link">discord.gg/dein-server</span></p>
+              </div>
+              <div class="pv-cats" data-block="categories">
+                <div class="pv-cat"><strong>Allgemein</strong><span>12 Threads</span></div>
+                <div class="pv-cat"><strong>Fraktionen</strong><span>8 Threads</span></div>
+                <div class="pv-cat"><strong>Support</strong><span>3 Threads</span></div>
+                <div class="pv-cat"><strong>Regeln</strong><span>2 Threads</span></div>
+              </div>
+            </div>
+          </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </form>
+</div>
+
+<script>
+(function () {
+  const preview = document.getElementById('design-preview');
+  const presetInput = document.getElementById('design_preset');
+  const cssVarMap = {
+    text_color: '--text',
+    muted_color: '--muted',
+    accent_color: '--accent',
+    accent_strong_color: '--accent-strong',
+    page_bg_color: '--page-bg',
+    card_bg_color: '--card-bg',
+    header_bg_color: '--header-bg',
+    border_color: '--border',
+    link_color: '--link-color',
+    button_text_color: '--button-text'
+  };
+
+  function setHidden(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.value = value == null ? '' : value;
+  }
+
+  const googleFontMap = {
+    inter: 'Inter:wght@400;500;600;700',
+    outfit: 'Outfit:wght@400;500;600;700',
+    'space-grotesk': 'Space+Grotesk:wght@400;500;600;700',
+    poppins: 'Poppins:wght@400;500;600;700',
+    rubik: 'Rubik:wght@400;500;600;700',
+    'dm-sans': 'DM+Sans:wght@400;500;600;700',
+    merriweather: 'Merriweather:wght@400;700',
+    'source-serif': 'Source+Serif+4:opsz,wght@8..60,400;600;700',
+    'jetbrains-mono': 'JetBrains+Mono:wght@400;500;600;700',
+    bebas: 'Bebas+Neue',
+    playfair: 'Playfair+Display:wght@400;600;700',
+    raleway: 'Raleway:wght@400;500;600;700',
+    archivo: 'Archivo:wght@400;500;600;700',
+    syne: 'Syne:wght@400;600;700;800'
+  };
+  const previewFontLink = document.getElementById('design-preview-font');
+
+  function replaceClassPrefix(prefix, next) {
+    Array.from(preview.classList).forEach(cls => {
+      if (prefix === 'font-') {
+        if (/^font-(?!size-)/.test(cls)) preview.classList.remove(cls);
+      } else if (cls.startsWith(prefix)) {
+        preview.classList.remove(cls);
+      }
+    });
+    if (next && !(prefix === 'radius-' && next === 'theme') && !(prefix === 'density-' && next === 'normal') && !(prefix === 'card-' && next === 'theme')) {
+      preview.classList.add(prefix + next);
+    }
+  }
+
+  function syncOptionActive(attr, value) {
+    document.querySelectorAll('[data-set="' + attr + '"]').forEach(btn => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-value') === value);
+    });
+  }
+
+  function ensurePreviewFont(fontKey) {
+    if (!previewFontLink) return;
+    const google = googleFontMap[fontKey];
+    if (!google) {
+      previewFontLink.removeAttribute('href');
+      previewFontLink.disabled = true;
+      return;
+    }
+    previewFontLink.disabled = false;
+    previewFontLink.href = 'https://fonts.googleapis.com/css2?family=' + google + '&display=swap';
+  }
+
+  function clearPaletteOverrides() {
+    Object.keys(cssVarMap).forEach(id => setColorField(id, '', true));
+  }
+
+  function applyClassSetting(kind, value) {
+    setHidden(kind, value);
+    syncOptionActive(kind, value);
+    if (kind === 'theme_variant') replaceClassPrefix('theme-', value);
+    if (kind === 'font_variant') {
+      replaceClassPrefix('font-', value);
+      ensurePreviewFont(value);
+    }
+    if (kind === 'color_variant') {
+      clearPaletteOverrides();
+      replaceClassPrefix('color-', value);
+    }
+    if (kind === 'layout_variant') replaceClassPrefix('layout-', value);
+    if (kind === 'header_variant') replaceClassPrefix('header-', value);
+    if (kind === 'font_size_variant') replaceClassPrefix('font-size-', value);
+    if (kind === 'radius_variant') replaceClassPrefix('radius-', value);
+    if (kind === 'density_variant') replaceClassPrefix('density-', value);
+    if (kind === 'button_style_variant') replaceClassPrefix('btn-', value);
+    if (kind === 'shadow_style_variant') replaceClassPrefix('shadow-', value);
+    if (kind === 'content_width_variant') replaceClassPrefix('width-', value);
+    if (kind === 'card_style_variant') replaceClassPrefix('card-', value);
+    if (kind === 'border_weight_variant') replaceClassPrefix('border-', value);
+    if (kind === 'logo_size_variant') replaceClassPrefix('logo-', value);
+    if (kind === 'heading_style_variant') replaceClassPrefix('heading-', value);
+    if (kind === 'nav_style_variant') replaceClassPrefix('nav-', value);
+    if (kind === 'hero_style_variant') replaceClassPrefix('hero-', value);
+    if (kind === 'list_style_variant') replaceClassPrefix('list-', value);
+    if (kind === 'motion_variant') replaceClassPrefix('motion-', value);
+    if (kind === 'contrast_variant') replaceClassPrefix('contrast-', value);
+    if (kind === 'accent_style_variant') {
+      Array.from(preview.classList).forEach(cls => { if (cls.startsWith('accent-')) preview.classList.remove(cls); });
+      if (value && value !== 'none') preview.classList.add('accent-' + value);
+    }
+    if (kind === 'texture_variant') {
+      Array.from(preview.classList).forEach(cls => { if (cls.startsWith('texture-')) preview.classList.remove(cls); });
+      if (value && value !== 'none') preview.classList.add('texture-' + value);
+    }
+    if (kind === 'background_variant') {
+      Array.from(preview.classList).forEach(cls => {
+        if (cls.startsWith('bg-')) preview.classList.remove(cls);
+      });
+      if (value && value !== 'none') preview.classList.add('bg-' + value);
+    }
+  }
+
+  function darkenHex(hex, amount) {
+    if (!/^#[0-9A-Fa-f]{6}$/.test(hex || '')) return '';
+    const nums = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    return '#' + nums.map(n => Math.max(0, Math.min(255, Math.round(n * (1 - amount)))).toString(16).padStart(2, '0')).join('');
+  }
+
+  function applyCssColor(id, value) {
+    const cssVar = cssVarMap[id];
+    if (!cssVar) return;
+    const sample = document.getElementById(id + '_sample');
+    if (!value) {
+      preview.style.removeProperty(cssVar);
+      if (id === 'accent_color') {
+        preview.style.removeProperty('--accent-strong');
+        preview.style.removeProperty('--button-bg');
+        preview.style.removeProperty('--button-hover');
+      }
+      if (id === 'card_bg_color') {
+        preview.style.removeProperty('--surface');
+        preview.style.removeProperty('--surface-strong');
+      }
+      if (id === 'border_color') preview.style.removeProperty('--card-border');
+      if (id === 'page_bg_color') {
+        preview.style.removeProperty('background-color');
+        preview.style.removeProperty('background');
+      }
+      if (id === 'text_color') preview.style.removeProperty('color');
+      if (sample) sample.style.color = '';
+      return;
+    }
+    preview.style.setProperty(cssVar, value);
+    if (id === 'accent_color') {
+      const strong = (document.getElementById('accent_strong_color') || {}).value || darkenHex(value, 0.18) || value;
+      if (!(document.getElementById('accent_strong_color') || {}).value) {
+        preview.style.setProperty('--accent-strong', strong);
+      }
+      preview.style.setProperty('--button-bg', 'linear-gradient(135deg, ' + value + ', ' + strong + ')');
+      preview.style.setProperty('--button-hover', 'linear-gradient(135deg, ' + strong + ', ' + value + ')');
+    }
+    if (id === 'accent_strong_color') {
+      const accent = (document.getElementById('accent_color') || {}).value || value;
+      preview.style.setProperty('--button-bg', 'linear-gradient(135deg, ' + accent + ', ' + value + ')');
+      preview.style.setProperty('--button-hover', 'linear-gradient(135deg, ' + value + ', ' + accent + ')');
+    }
+    if (id === 'card_bg_color') {
+      preview.style.setProperty('--surface', value);
+      preview.style.setProperty('--surface-strong', value);
+    }
+    if (id === 'page_bg_color') {
+      preview.style.removeProperty('background-color');
+      preview.style.setProperty('--page-bg', value);
+    }
+    if (id === 'text_color') preview.style.color = value;
+    if (id === 'header_bg_color') preview.style.setProperty('--header-bg', value);
+    if (id === 'border_color') preview.style.setProperty('--card-border', '1px solid ' + value);
+    if (sample) sample.style.color = (id === 'page_bg_color' || id === 'card_bg_color' || id === 'header_bg_color') ? '#fff' : value;
+  }
+
+  function setColorField(id, value, apply) {
+    const hidden = document.getElementById(id);
+    const picker = document.getElementById(id + '_picker');
+    const hex = document.getElementById(id + '_hex');
+    const safe = /^#[0-9A-Fa-f]{6}$/.test(value || '') ? value : '';
+    if (hidden) hidden.value = safe;
+    if (hex) hex.value = safe;
+    if (picker && safe) picker.value = safe;
+    if (apply) applyCssColor(id, safe);
+  }
+
+  document.querySelectorAll('.design-cms-nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const panel = btn.getAttribute('data-panel');
+      document.querySelectorAll('.design-cms-nav-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+      document.querySelectorAll('.design-cms-panel').forEach(p => {
+        const active = p.getAttribute('data-panel') === panel;
+        p.classList.toggle('is-active', active);
+        if (active) {
+          const title = document.getElementById('design-cms-panel-title');
+          const hint = document.getElementById('design-cms-panel-hint');
+          if (title) title.textContent = p.getAttribute('data-title') || '';
+          if (hint) hint.textContent = p.getAttribute('data-hint') || '';
+        }
+      });
+    });
+  });
+
+  const statusEl = document.getElementById('design-cms-status');
+  const statusText = statusEl ? statusEl.querySelector('.design-cms-status-text') : null;
+  function markDirty() {
+    if (!statusEl) return;
+    statusEl.classList.add('is-dirty');
+    if (statusText) statusText.textContent = statusEl.getAttribute('data-dirty-label') || 'Ungespeicherte Änderungen';
+  }
+  function markClean() {
+    if (!statusEl) return;
+    statusEl.classList.remove('is-dirty');
+    if (statusText) statusText.textContent = statusEl.getAttribute('data-clean-label') || 'Gespeichert';
+  }
+  document.querySelectorAll('#design-cms-form input, #design-cms-form textarea, #design-cms-form select').forEach(el => {
+    el.addEventListener('input', markDirty);
+    el.addEventListener('change', markDirty);
+  });
+  document.querySelectorAll('[data-set], [data-preset], [data-clear-color], [data-move]').forEach(el => {
+    el.addEventListener('click', markDirty);
+  });
+  const designForm = document.getElementById('design-cms-form');
+  if (designForm) designForm.addEventListener('submit', markClean);
+
+  document.querySelectorAll('[data-set]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (presetInput) presetInput.value = '';
+      applyClassSetting(btn.getAttribute('data-set'), btn.getAttribute('data-value'));
+    });
+  });
+
+  document.querySelectorAll('[data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      let preset;
+      try { preset = JSON.parse(btn.getAttribute('data-preset')); } catch (e) { return; }
+      if (presetInput) presetInput.value = preset.key || '';
+      applyClassSetting('theme_variant', preset.theme_variant);
+      applyClassSetting('font_variant', preset.font_variant);
+      applyClassSetting('color_variant', preset.color_variant);
+      applyClassSetting('layout_variant', preset.layout_variant);
+      applyClassSetting('background_variant', preset.background_variant);
+      applyClassSetting('header_variant', preset.header_variant);
+      setColorField('text_color', preset.text_color, true);
+      setColorField('accent_color', preset.accent_color, true);
+      setColorField('page_bg_color', preset.page_bg_color, true);
+      setColorField('card_bg_color', preset.card_bg_color, true);
+      setColorField('link_color', preset.link_color, true);
+      setColorField('muted_color', preset.muted_color || '', true);
+      setColorField('border_color', preset.border_color || '', true);
+      setColorField('header_bg_color', preset.header_bg_color || '', true);
+      setColorField('accent_strong_color', preset.accent_strong_color || '', true);
+      setColorField('button_text_color', preset.button_text_color || '', true);
+      applyClassSetting('font_size_variant', preset.font_size_variant || 'md');
+      applyClassSetting('radius_variant', preset.radius_variant || 'theme');
+      applyClassSetting('density_variant', preset.density_variant || 'normal');
+      applyClassSetting('button_style_variant', preset.button_style_variant || 'gradient');
+      applyClassSetting('shadow_style_variant', preset.shadow_style_variant || 'soft');
+      applyClassSetting('content_width_variant', preset.content_width_variant || 'normal');
+      applyClassSetting('card_style_variant', preset.card_style_variant || 'theme');
+      applyClassSetting('border_weight_variant', preset.border_weight_variant || 'normal');
+      applyClassSetting('logo_size_variant', preset.logo_size_variant || 'md');
+      applyClassSetting('heading_style_variant', preset.heading_style_variant || 'normal');
+      applyClassSetting('nav_style_variant', preset.nav_style_variant || 'pills');
+      applyClassSetting('hero_style_variant', preset.hero_style_variant || 'classic');
+      applyClassSetting('list_style_variant', preset.list_style_variant || 'cards');
+      applyClassSetting('accent_style_variant', preset.accent_style_variant || 'none');
+      applyClassSetting('texture_variant', preset.texture_variant || 'none');
+      applyClassSetting('motion_variant', preset.motion_variant || 'subtle');
+      applyClassSetting('contrast_variant', preset.contrast_variant || 'normal');
+      document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('is-active', b === btn));
+    });
+  });
+
+  Object.keys(cssVarMap).forEach(id => {
+    const picker = document.getElementById(id + '_picker');
+    const hex = document.getElementById(id + '_hex');
+    if (picker) {
+      picker.addEventListener('input', () => {
+        if (presetInput) presetInput.value = '';
+        setColorField(id, picker.value, true);
+      });
+    }
+    if (hex) {
+      hex.addEventListener('input', () => {
+        if (presetInput) presetInput.value = '';
+        const val = hex.value.trim();
+        if (!val || /^#[0-9A-Fa-f]{6}$/.test(val)) setColorField(id, val, true);
+      });
+    }
+    const clearBtn = document.querySelector('[data-clear-color="' + id + '"]');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        if (presetInput) presetInput.value = '';
+        setColorField(id, '', true);
+      });
+    }
+    setColorField(id, (document.getElementById(id) || {}).value || '', true);
+  });
+
+  function wireReorder(listId, hiddenId, keyAttr) {
+    const list = document.getElementById(listId);
+    const hidden = document.getElementById(hiddenId);
+    if (!list || !hidden) return;
+    const sync = () => {
+      const keys = Array.from(list.querySelectorAll('[' + keyAttr + ']')).map(el => el.getAttribute(keyAttr));
+      hidden.value = keys.join(',');
+      if (listId === 'home-blocks-list') syncHomePreview();
+      if (listId === 'nav-items-list') syncNavPreview();
+    };
+    list.addEventListener('click', ev => {
+      const btn = ev.target.closest('[data-move]');
+      if (!btn) return;
+      const item = btn.closest('[' + keyAttr + ']');
+      if (!item) return;
+      if (btn.getAttribute('data-move') === 'up' && item.previousElementSibling) {
+        list.insertBefore(item, item.previousElementSibling);
+      }
+      if (btn.getAttribute('data-move') === 'down' && item.nextElementSibling) {
+        list.insertBefore(item.nextElementSibling, item);
+      }
+      sync();
+    });
+    list.addEventListener('change', sync);
+    list.addEventListener('input', sync);
+    sync();
+  }
+
+  function syncHomePreview() {
+    const body = document.getElementById('pv-body');
+    const list = document.getElementById('home-blocks-list');
+    if (!body || !list) return;
+    const order = [];
+    list.querySelectorAll('[data-block-id]').forEach(item => {
+      const id = item.getAttribute('data-block-id');
+      const enabled = !!(item.querySelector('input[type="checkbox"]') || {}).checked;
+      order.push({ id, enabled });
+      body.querySelectorAll('[data-block="' + id + '"]').forEach(node => {
+        if (enabled) node.removeAttribute('hidden');
+        else node.setAttribute('hidden', 'hidden');
+      });
+    });
+    order.forEach(({ id }) => {
+      body.querySelectorAll(':scope > [data-block="' + id + '"]').forEach(node => body.appendChild(node));
+    });
+  }
+
+  function syncNavPreview() {
+    const nav = document.getElementById('pv-nav');
+    const list = document.getElementById('nav-items-list');
+    if (!nav || !list) return;
+    nav.innerHTML = '';
+    Array.from(list.querySelectorAll('[data-nav-key]')).slice(0, 5).forEach((item, idx) => {
+      const key = item.getAttribute('data-nav-key');
+      const input = item.querySelector('input[type="text"]');
+      const fallback = item.querySelector('strong');
+      const label = ((input && input.value) || (fallback && fallback.textContent) || key).trim();
+      const chip = document.createElement('span');
+      chip.className = 'pv-nav-chip' + (idx === 0 ? ' is-active' : '');
+      chip.setAttribute('data-nav-chip', key);
+      chip.textContent = label;
+      nav.appendChild(chip);
+    });
+  }
+
+  wireReorder('home-blocks-list', 'home_block_order', 'data-block-id');
+  wireReorder('nav-items-list', 'nav_order', 'data-nav-key');
+
+  // Before submit: sync active option buttons into hidden fields (belt + suspenders)
+  const form = document.getElementById('design-cms-form');
+  if (form) {
+    form.addEventListener('submit', () => {
+      document.querySelectorAll('[data-set].is-active').forEach(btn => {
+        const key = btn.getAttribute('data-set');
+        const value = btn.getAttribute('data-value');
+        if (key && value) setHidden(key, value);
+      });
+      const status = document.querySelector('.design-cms-savebar .meta');
+      if (status) status.textContent = 'Speichere Theme=' + (document.getElementById('theme_variant') || {}).value
+        + ', Farbe=' + (document.getElementById('color_variant') || {}).value
+        + ', Size=' + (document.getElementById('font_size_variant') || {}).value
+        + ', Radius=' + (document.getElementById('radius_variant') || {}).value
+        + ', Dichte=' + (document.getElementById('density_variant') || {}).value + ' …';
+    });
+  }
+
+  // Branding upload via separate endpoint
+  const brandingBtn = document.getElementById('save-branding-btn');
+  if (brandingBtn) {
+    brandingBtn.addEventListener('click', () => {
+      const csrf = (form && form.querySelector('input[name="_csrf"]')) ? form.querySelector('input[name="_csrf"]').value : '';
+      const fd = new FormData();
+      fd.append('_csrf', csrf);
+      ['project_logo', 'project_banner', 'project_favicon'].forEach(id => {
+        const input = document.getElementById(id);
+        if (input && input.files && input.files[0]) fd.append(id, input.files[0]);
+      });
+      brandingBtn.disabled = true;
+      brandingBtn.textContent = 'Speichere…';
+      fetch('/admin/project/<%= project.slug %>/design/branding', {
+        method: 'POST',
+        body: fd,
+        credentials: 'same-origin'
+      }).then(() => { window.location.reload(); })
+        .catch(() => {
+          brandingBtn.disabled = false;
+          brandingBtn.textContent = 'Bilder speichern';
+          alert('Branding-Upload fehlgeschlagen.');
+        });
+    });
+  }
+
+  function bindFilePreview(inputId, imgId, onUrl) {
+    const input = document.getElementById(inputId);
+    const img = document.getElementById(imgId);
+    if (!input) return;
+    input.addEventListener('change', () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      if (img) {
+        img.src = url;
+        img.hidden = false;
+      }
+      if (onUrl) onUrl(url);
+    });
+  }
+
+  bindFilePreview('project_logo', 'logo-preview-img', url => {
+    const logo = document.getElementById('pv-logo');
+    if (!logo) return;
+    logo.src = url;
+    logo.classList.add('is-visible');
+  });
+  bindFilePreview('project_banner', 'banner-preview-img', url => {
+    const banner = document.getElementById('pv-banner');
+    if (banner) banner.style.backgroundImage = "url('" + url + "')";
+  });
+  bindFilePreview('project_favicon', 'favicon-preview-img');
+
+  // Initial class sync for background / header already present via server class.
+  syncHomePreview();
+  syncNavPreview();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<% const pa = typeof projectAdmin !== 'undefined' ? projectAdmin : {}; %>
+<% const isOwner = pa.isOwner || pa.isSystemAdmin; %>
+<% const canManageProject = isOwner || pa.manage_project; %>
+<% const slug = project.slug; %>
+<% const base = '/admin/project/' + slug; %>
+<%
+  const navGroups = [];
+
+  if (!isOwner && !canManageProject && (pa.manage_categories || pa.manage_roles || pa.manage_bans || pa.manage_reports || pa.view_vehicles || pa.manage_vehicles || pa.manage_vehicle_hu || pa.manage_members || pa.manage_einsatzberichte || pa.create_einsatzberichte || pa.manage_feature_requests || pa.manage_docs || pa.manage_applications || pa.manage_polls || pa.manage_events || pa.manage_automod || pa.view_stats || pa.view_akten || pa.manage_akten || pa.manage_tickets)) {
+    navGroups.push({
+      id: 'project',
+      label: 'Projekt',
+      items: [{ key: 'dashboard', label: 'Übersicht', href: base, icon: '◈' }]
+    });
+  }
+
+  if (canManageProject || isOwner) {
+    const projectItems = [];
+    if (isOwner) {
+      projectItems.push({ key: 'info', label: 'Projektinfo', href: base, icon: '◆' });
+    } else {
+      projectItems.push({ key: 'dashboard', label: 'Übersicht', href: base, icon: '◈' });
+    }
+    if (canManageProject) {
+      projectItems.push({ key: 'settings', label: 'Einstellungen', href: base + '/settings', icon: '⚙' });
+    }
+    if (isOwner) {
+      projectItems.push({ key: 'design', label: 'Design', href: base + '/design', icon: '◐' });
+    }
+    if (projectItems.length) {
+      navGroups.push({ id: 'project', label: 'Projekt', items: projectItems });
+    }
+  }
+
+  const forumItems = [];
+  if (isOwner || pa.manage_categories) {
+    forumItems.push({ key: 'categories', label: 'Forum-Struktur', href: base + '/categories', icon: '▦' });
+  }
+  if (isOwner || pa.manage_roles) {
+    forumItems.push({ key: 'roles', label: 'Rollen', href: base + '/roles', icon: '◎' });
+  }
+  if (isOwner || pa.manage_bans) {
+    forumItems.push({ key: 'bans', label: 'Sperren & Warnungen', href: base + '/bans', icon: '⊘' });
+  }
+  if (isOwner || (pa.manage_reports && project.player_reports_feature_enabled)) {
+    forumItems.push({ key: 'reports', label: 'Meldungen', href: base + '/reports', icon: '⚑' });
+  }
+  if (forumItems.length) {
+    navGroups.push({ id: 'forum', label: 'Forum', items: forumItems });
+  }
+
+  const moduleItems = [];
+  if (isOwner || pa.manage_members || pa.manage_roles) {
+    moduleItems.push({ key: 'members', label: 'Accounts', href: base + '/members', icon: '◇' });
+  }
+  if (project.vehicle_feature_enabled) {
+    if (isOwner || pa.view_vehicles || pa.manage_vehicles || pa.manage_vehicle_hu) {
+      moduleItems.push({ key: 'vehicles', label: 'Fahrzeuge', href: base + '/vehicles', icon: '⬡' });
+    }
+  }
+  if (project.operation_reports_feature_enabled && (isOwner || pa.manage_einsatzberichte || pa.create_einsatzberichte)) {
+    moduleItems.push({ key: 'einsatzberichte', label: 'Einsatzberichte', href: base + '/einsatzberichte', icon: '▤' });
+  }
+  if (project.feature_requests_feature_enabled && (isOwner || pa.manage_feature_requests)) {
+    moduleItems.push({ key: 'feature-requests', label: 'Feature Requests', href: base + '/feature-requests', icon: '✦' });
+  }
+  if (project.docs_feature_enabled && (isOwner || pa.manage_docs)) {
+    moduleItems.push({ key: 'docs', label: 'Dokumentation', href: base + '/docs', icon: '▣' });
+  }
+  if (project.akten_feature_enabled && (isOwner || pa.view_akten || pa.manage_akten)) {
+    moduleItems.push({ key: 'akten', label: 'Akten', href: base + '/akten', icon: '▤' });
+  }
+  if (project.applications_feature_enabled && (isOwner || pa.manage_applications)) {
+    moduleItems.push({ key: 'bewerbungen', label: 'Bewerbungen', href: base + '/bewerbungen', icon: '✎' });
+  }
+  if (project.polls_feature_enabled && (isOwner || pa.manage_polls)) {
+    moduleItems.push({ key: 'polls', label: 'Umfragen', href: base + '/polls', icon: '◔' });
+  }
+  if (project.events_feature_enabled && (isOwner || pa.manage_events)) {
+    moduleItems.push({ key: 'events', label: 'Events', href: base + '/events', icon: '◷' });
+  }
+  if (project.automod_feature_enabled && (isOwner || pa.manage_automod)) {
+    moduleItems.push({ key: 'automod', label: 'Auto-Mod', href: base + '/automod', icon: '▣' });
+  }
+  if (project.stats_feature_enabled && (isOwner || pa.view_stats)) {
+    moduleItems.push({ key: 'stats', label: 'Statistik', href: base + '/stats', icon: '▦' });
+  }
+  if (moduleItems.length) {
+    navGroups.push({ id: 'modules', label: 'Module', items: moduleItems });
+  }
+
+
+  const allItems = navGroups.flatMap(g => g.items.map(item => ({ ...item, groupLabel: g.label })));
+  const activeItem = allItems.find(item => item.key === activeTab) || null;
+%>
+<nav class="admin-project-nav" aria-label="Projekt-Verwaltung">
+  <div class="admin-project-nav-mobile">
+    <label class="admin-project-nav-mobile-label" for="admin-project-nav-jump">Bereich wechseln</label>
+    <select id="admin-project-nav-jump" class="admin-project-nav-select">
+      <% navGroups.forEach(group => { %>
+        <optgroup label="<%= group.label %>">
+          <% group.items.forEach(item => { %>
+            <option value="<%= item.href %>"<%= activeTab === item.key ? ' selected' : '' %>><%= item.label %></option>
+          <% }); %>
+        </optgroup>
+      <% }); %>
+    </select>
+  </div>
+
+  <div class="admin-project-nav-panel">
+    <% if (activeItem) { %>
+      <p class="admin-project-nav-current">
+        <span class="admin-project-nav-current-label">Aktuell</span>
+        <strong><%= activeItem.label %></strong>
+        <span class="admin-project-nav-current-group"><%= activeItem.groupLabel %></span>
+      </p>
+    <% } %>
+    <div class="admin-project-nav-groups">
+      <% navGroups.forEach(group => { %>
+        <section class="admin-project-nav-group" aria-labelledby="nav-group-<%= group.id %>">
+          <h3 class="admin-project-nav-group-title" id="nav-group-<%= group.id %>"><%= group.label %></h3>
+          <ul class="admin-project-nav-list">
+            <% group.items.forEach(item => { %>
+              <li>
+                <a href="<%= item.href %>"
+                   class="admin-project-nav-link<%= activeTab === item.key ? ' is-active' : '' %>"
+                   <%= activeTab === item.key ? 'aria-current="page"' : '' %>
+                   <%= item.external ? 'target="_blank" rel="noopener noreferrer"' : '' %>>
+                  <span class="admin-project-nav-icon" aria-hidden="true"><%= item.icon %></span>
+                  <span class="admin-project-nav-text"><%= item.label %></span>
+                </a>
+              </li>
+            <% }); %>
+          </ul>
+        </section>
+      <% }); %>
+    </div>
+  </div>
+</nav>
+<script>
+(function () {
+  const jump = document.getElementById('admin-project-nav-jump');
+  if (!jump) return;
+  jump.addEventListener('change', function () {
+    if (jump.value) window.location.href = jump.value;
+  });
+})();
+</script>

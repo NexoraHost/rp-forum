@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Statistik - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <style>
+    .stats-kpi-grid {
+      display: grid; gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      margin: 16px 0 8px;
+    }
+    .stats-kpi {
+      padding: 14px 16px; border-radius: 14px;
+      border: 1px solid rgba(148,163,184,0.18); background: rgba(15,23,42,0.28);
+    }
+    .stats-kpi strong { display: block; font-size: 1.45rem; margin-top: 4px; }
+    .stats-kpi span { color: var(--muted); font-size: 0.86rem; }
+    .stats-chart { margin: 22px 0 8px; }
+    .stats-chart h3 { margin: 0 0 10px; font-size: 1rem; }
+    .stats-bars {
+      display: grid; grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 8px; align-items: end; height: 140px;
+      padding: 12px; border-radius: 12px;
+      border: 1px solid rgba(148,163,184,0.14); background: rgba(15,23,42,0.22);
+    }
+    .stats-bar-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 6px; }
+    .stats-bar {
+      width: 100%; max-width: 28px; border-radius: 8px 8px 4px 4px; min-height: 4px;
+    }
+    .stats-bar-label { font-size: 0.68rem; color: var(--muted); text-align: center; line-height: 1.2; }
+    .stats-bar-value { font-size: 0.72rem; color: var(--muted); }
+  </style>
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %>">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand"><div><h1>Statistik-Dashboard</h1><p>Aktivität der letzten Wochen für <strong><%= project.name %></strong>.</p></div></div>
+    <div class="top-nav"><a href="/admin/project/<%= project.slug %>" class="button gray">Zurück</a></div>
+  </header>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'stats', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+
+  <div class="card admin-card">
+    <h2>Aktueller Stand</h2>
+    <div class="stats-kpi-grid">
+      <div class="stats-kpi"><span>Accounts gesamt</span><strong><%= stats.totals.members_total || 0 %></strong></div>
+      <div class="stats-kpi"><span>Bewerbungen gesamt</span><strong><%= stats.totals.applications_total || 0 %></strong></div>
+      <div class="stats-kpi"><span>Offene Meldungen</span><strong><%= stats.totals.reports_open || 0 %></strong></div>
+      <div class="stats-kpi"><span>Fahrzeuge in Prüfung</span><strong><%= stats.totals.vehicles_pending || 0 %></strong></div>
+      <div class="stats-kpi"><span>Offene Umfragen</span><strong><%= stats.totals.polls_open || 0 %></strong></div>
+      <div class="stats-kpi"><span>Kommende Events</span><strong><%= stats.totals.events_upcoming || 0 %></strong></div>
+      <div class="stats-kpi"><span>Auto-Mod (7 Tage)</span><strong><%= stats.totals.automod_hits_week || 0 %></strong></div>
+    </div>
+  </div>
+
+  <div class="card admin-card">
+    <h2>Wochenübersicht</h2>
+    <p class="thread-meta">Je Balken = eine Woche (älteste links, aktuelle rechts).</p>
+    <% stats.charts.forEach(chart => { %>
+      <div class="stats-chart">
+        <h3><%= chart.label %></h3>
+        <div class="stats-bars">
+          <% stats.weeks.forEach((week, idx) => { %>
+            <% const value = (stats.series[chart.key] && stats.series[chart.key][idx]) || 0; %>
+            <% const height = Math.max(4, Math.round((value / stats.maxBar) * 100)); %>
+            <div class="stats-bar-col" title="<%= week.label %>: <%= value %>">
+              <span class="stats-bar-value"><%= value %></span>
+              <div class="stats-bar" style="height:<%= height %>%;background:<%= chart.color %>;"></div>
+              <span class="stats-bar-label"><%= week.label %></span>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</div>
+</body>
+</html>

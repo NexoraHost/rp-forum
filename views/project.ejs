@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= project.name %> - RP Forum</title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<%- include('partials/project-body-attrs') %>
+<div class="wrapper">
+  <% const isCustomDomain = typeof customDomainProject !== 'undefined' && customDomainProject; %>
+  <% const blocks = (typeof homeBlocks !== 'undefined' && homeBlocks.length) ? homeBlocks : [
+    { id: 'hero', enabled: true },
+    { id: 'modules', enabled: true },
+    { id: 'status', enabled: true },
+    { id: 'discord', enabled: true },
+    { id: 'categories', enabled: true }
+  ]; %>
+  <% const showModulesInHero = blocks.some(b => b.id === 'modules' && b.enabled); %>
+
+  <header class="site-header">
+    <div class="site-brand">
+      <% if (project.logo_url) { %>
+        <img class="project-logo" src="<%= project.logo_url %>" alt="<%= project.name %> Logo">
+      <% } %>
+      <div>
+        <h1><%= project.name %></h1>
+        <p><%= project.description %></p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= isCustomDomain ? '/' : '/forum' %>" class="button gray">Zurück</a>
+      <% if (currentUser) { %>
+        <%- include('partials/project-admin-link') %>
+        <form action="/logout" method="post" style="display:inline;">
+          <%- include('partials/csrf-field') %>
+          <button type="submit" class="button gray">Logout</button>
+        </form>
+      <% } else { %>
+        <a href="<%= isCustomDomain ? '/login' : '/forum/' + project.slug + '/login' %>" class="button gray">Login</a>
+        <a href="<%= isCustomDomain ? '/register' : '/forum/' + project.slug + '/register' %>" class="button">Registrieren</a>
+      <% } %>
+    </div>
+  </header>
+
+  <% if ((typeof headerVariant !== 'undefined' ? headerVariant : (project.header_variant || 'logo-left')) === 'banner' && project.banner_url) { %>
+    <div class="project-banner-plane" style="background-image:url('<%= project.banner_url %>');" role="img" aria-label="<%= project.name %> Banner"></div>
+  <% } %>
+
+  <% if (flash) { %>
+    <div class="alert <%= flash.type %>"><%= flash.text %></div>
+  <% } %>
+
+  <% if (typeof isPendingPreview !== 'undefined' && isPendingPreview) { %>
+    <div class="alert warning">Dieses Forum ist noch nicht öffentlich freigeschaltet. Nur Admins sehen diese Vorschau.</div>
+  <% } %>
+
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: 'overview' }) %>
+
+  <% blocks.forEach(block => { %>
+    <% if (!block.enabled) return; %>
+
+    <% if (block.id === 'hero') { %>
+      <div class="card project-card-header">
+        <div class="project-header">
+          <% if (project.logo_url) { %>
+            <img class="project-logo" src="<%= project.logo_url %>" alt="<%= project.name %> Logo">
+          <% } %>
+          <div>
+            <h2><%= project.name %></h2>
+            <p class="project-meta"><%= project.description %></p>
+          </div>
+        </div>
+        <div class="project-actions">
+          <span class="project-meta"><strong><%= categories.length %></strong> Kategorien</span>
+          <% if (project.thread_creation_mode === 'admin') { %>
+            <span class="project-meta">Thread-Erstellung: Nur Admins</span>
+          <% } %>
+          <% if (showModulesInHero) { %>
+            <% if (typeof serverStatusFeatureVisible !== 'undefined' && serverStatusFeatureVisible && typeof serverStatusUrl !== 'undefined') { %>
+              <a class="button gray" href="<%= serverStatusUrl %>">Server-Status</a>
+            <% } %>
+            <% if (typeof featureRequestsFeatureVisible !== 'undefined' && featureRequestsFeatureVisible && typeof featureRequestsUrl !== 'undefined') { %>
+              <a class="button gray" href="<%= featureRequestsUrl %>">Feature Requests</a>
+            <% } %>
+            <% if (typeof docsFeatureVisible !== 'undefined' && docsFeatureVisible && typeof docsUrl !== 'undefined') { %>
+              <a class="button gray" href="<%= docsUrl %>">Dokumentation</a>
+            <% } %>
+            <% if (typeof vehicleFeatureVisible !== 'undefined' && vehicleFeatureVisible && typeof vehicleUrl !== 'undefined') { %>
+              <a class="button gray" href="<%= vehicleUrl %>">Fahrzeuge</a>
+            <% } %>
+            <% if (typeof einsatzberichteFeatureVisible !== 'undefined' && einsatzberichteFeatureVisible && typeof einsatzberichteUrl !== 'undefined') { %>
+              <a class="button gray" href="<%= einsatzberichteUrl %>">Einsatzberichte</a>
+            <% } %>
+          <% } %>
+        </div>
+      </div>
+    <% } %>
+
+    <% if (block.id === 'status' && typeof serverStatusFeatureVisible !== 'undefined' && serverStatusFeatureVisible && statusDashboard) { %>
+      <div class="card">
+        <h3>Server-Status</h3>
+        <% const statusClass = statusDashboard.currentStatus || 'nodata'; %>
+        <% const statusLabel = (typeof statusLabels !== 'undefined' && statusLabels[statusClass]) ? statusLabels[statusClass] : statusClass; %>
+        <p class="project-meta">
+          <span class="status-badge <%= statusClass === 'operational' ? 'active' : 'disabled' %>"><%= statusLabel %></span>
+          <% if (statusDashboard.maxPlayers !== null && statusDashboard.maxPlayers !== undefined) { %>
+            · <strong><%= statusDashboard.players %> / <%= statusDashboard.maxPlayers %></strong> Spieler
+          <% } %>
+        </p>
+        <% if (typeof serverStatusUrl !== 'undefined') { %>
+          <a class="button gray" href="<%= serverStatusUrl %>">Details ansehen</a>
+        <% } %>
+      </div>
+    <% } %>
+
+    <% if (block.id === 'discord' && project.discord_link) { %>
+      <div class="card">
+        <h3>Community</h3>
+        <p class="project-meta">Tritt unserem Discord bei und bleib auf dem Laufenden.</p>
+        <a class="button" href="<%= project.discord_link %>" target="_blank" rel="noopener noreferrer">Discord beitreten</a>
+      </div>
+    <% } %>
+
+    <% if (block.id === 'categories') { %>
+      <div class="card">
+        <h3>Kategorien</h3>
+        <ul class="category-list">
+          <% const roots = typeof topLevel !== 'undefined' ? topLevel : categories; %>
+          <% const tree = typeof categoryTree !== 'undefined' ? categoryTree : {}; %>
+          <% roots.forEach(category => { %>
+            <% const children = tree[category.id] || []; %>
+            <li class="project-card">
+              <div>
+                <h3><a href="<%= isCustomDomain ? '/category/' + category.slug : '/forum/' + project.slug + '/category/' + category.slug %>"><%= category.title %></a></h3>
+                <p class="project-meta"><%= category.description %></p>
+              </div>
+              <div class="project-actions">
+                <span class="project-meta"><strong><%= category.thread_count %></strong> Threads • <strong><%= category.message_count %></strong> Nachrichten</span>
+              </div>
+            </li>
+            <% if (children.length) { %>
+              <% children.forEach(sub => { %>
+                <li class="project-card" style="margin-left: 24px; border-left: 3px solid var(--accent, #a855f7);">
+                  <div>
+                    <h3><a href="<%= isCustomDomain ? '/category/' + sub.slug : '/forum/' + project.slug + '/category/' + sub.slug %>"><%= sub.title %></a></h3>
+                    <p class="project-meta"><%= sub.description %></p>
+                  </div>
+                  <div class="project-actions">
+                    <span class="project-meta"><strong><%= sub.thread_count %></strong> Threads • <strong><%= sub.message_count %></strong> Nachrichten</span>
+                  </div>
+                </li>
+              <% }) %>
+            <% } %>
+          <% }); %>
+        </ul>
+      </div>
+    <% } %>
+  <% }) %>
+
+  <footer>
+    <p>Dieses Projektforum bietet dir alle wichtigen Bereiche für Support, Regeln und Community.</p>
+  </footer>
+</div>
+</body>
+</html>

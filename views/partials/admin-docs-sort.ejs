@@ -1,0 +1,40 @@
+<div class="admin-docs-sort-panel">
+  <div class="admin-docs-sort-header">
+    <h2>Reihenfolge (Drag &amp; Drop)</h2>
+    <p class="thread-meta docs-order-status" id="docs-order-status">Ziehe Einträge mit ☰ — die Nummern passen sich automatisch an und werden gespeichert.</p>
+  </div>
+
+  <% (docSortGroups || []).forEach(function(group) { %>
+    <section class="admin-docs-sort-group">
+      <h3 class="admin-docs-sort-group-title"><%= group.label %></h3>
+      <ul class="docs-order-list category-order-list"
+          data-parent-id="<%= group.parentId === null ? '' : group.parentId %>">
+        <% group.pages.forEach(function(p, index) { %>
+          <li class="project-card draggable-item docs-sort-item"
+              draggable="true"
+              data-doc-id="<%= p.id %>">
+            <div class="category-card-content">
+              <span class="drag-handle" title="Ziehen zum Sortieren">☰</span>
+              <label class="docs-position-field">
+                <span class="docs-position-label">Nr.</span>
+                <input type="number"
+                  class="docs-position-input"
+                  value="<%= typeof p.position === 'number' ? p.position : index %>"
+                  min="0"
+                  step="1"
+                  readonly
+                  tabindex="-1"
+                  aria-label="Reihenfolge">
+              </label>
+              <div class="docs-sort-item-body">
+                <strong><%= p.title %></strong>
+                <span class="thread-meta"><code><%= p.slug %></code> · <%= p.published ? 'Veröffentlicht' : 'Entwurf' %></span>
+              </div>
+              <a class="button gray" href="/admin/project/<%= project.slug %>/docs/<%= p.id %>/bearbeiten">Bearbeiten</a>
+            </div>
+          </li>
+        <% }); %>
+      </ul>
+    </section>
+  <% }); %>
+</div>

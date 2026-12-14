@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bußgeldkatalog - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <style>
+    .penalty-catalog-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .penalty-catalog-item {
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.28);
+    }
+    .penalty-catalog-item.is-inactive {
+      opacity: 0.72;
+    }
+    .penalty-catalog-item form {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+    }
+    .penalty-catalog-item .row-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .penalty-catalog-add {
+      display: grid;
+      gap: 10px;
+      max-width: 720px;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper admin-wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <h1>Bußgeldkatalog</h1>
+      <p>Vorgefertigte Strafen für einheitliche Einträge · <%= project.name %></p>
+    </div>
+    <div class="top-nav">
+      <a href="/admin/project/<%= project.slug %>/akten/pdf-vorlage" class="button gray">PDF-Vorlage</a>
+      <a href="/admin/project/<%= project.slug %>/akten" class="button gray">Zu den Akten</a>
+    </div>
+  </header>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'akten', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+
+  <div class="card admin-card">
+    <p class="thread-meta">
+      Hier hinterlegst du Standard-Strafen (Titel, Betrag/Meta, Beschreibung). Beim Eintrag in einer Akte kannst du sie per Dropdown übernehmen — eigene freie Strafen bleiben weiterhin möglich.
+      Das Löschen eines Katalogeintrags ändert keine bereits ausgestellten Strafen.
+    </p>
+
+    <% if (canManageAkten) { %>
+      <h2>Neuen Eintrag anlegen</h2>
+      <form class="penalty-catalog-add" action="/admin/project/<%= project.slug %>/akten/katalog" method="post">
+        <%- include('partials/csrf-field') %>
+        <label for="new-catalog-title">Titel</label>
+        <input id="new-catalog-title" name="title" type="text" maxlength="200" required placeholder="z. B. Geschwindigkeitsüberschreitung innerorts">
+        <label for="new-catalog-meta">Meta (Betrag, Punkte …)</label>
+        <input id="new-catalog-meta" name="meta" type="text" maxlength="500" placeholder="z. B. 1500$ · 2 Punkte">
+        <label for="new-catalog-body">Beschreibung / Hinweis</label>
+        <textarea id="new-catalog-body" name="body" rows="3" maxlength="5000" placeholder="Optionaler Standardtext für den Akteintrag"></textarea>
+        <input type="hidden" name="is_active" value="1">
+        <button type="submit" class="button">Zum Katalog hinzufügen</button>
+      </form>
+    <% } else { %>
+      <p class="thread-meta">Du kannst den Katalog einsehen. Zum Bearbeiten brauchst du das Recht „Akten und Strafen verwalten“.</p>
+    <% } %>
+
+    <h2 style="margin-top:28px;">Katalog</h2>
+    <% if (!catalog || catalog.length === 0) { %>
+      <p class="thread-meta">Noch keine Einträge. Lege z. B. „Falschparken“, „Fahren ohne Führerschein“ oder „Körperverletzung“ an.</p>
+    <% } else { %>
+      <div class="penalty-catalog-list">
+        <% catalog.forEach(function(item) { %>
+          <div class="penalty-catalog-item<%= item.is_active ? '' : ' is-inactive' %>">
+            <% if (canManageAkten) { %>
+              <form action="/admin/project/<%= project.slug %>/akten/katalog/<%= item.id %>" method="post">
+                <%- include('partials/csrf-field') %>
+                <label>Titel</label>
+                <input name="title" type="text" maxlength="200" required value="<%= item.title || '' %>">
+                <label>Meta (Betrag, Punkte …)</label>
+                <input name="meta" type="text" maxlength="500" value="<%= item.meta || '' %>">
+                <label>Beschreibung</label>
+                <textarea name="body" rows="3" maxlength="5000"><%= item.body || '' %></textarea>
+                <label>Status</label>
+                <select name="is_active">
+                  <option value="1" <%= item.is_active ? 'selected' : '' %>>Aktiv (im Dropdown sichtbar)</option>
+                  <option value="0" <%= !item.is_active ? 'selected' : '' %>>Inaktiv (ausgeblendet)</option>
+                </select>
+                <div class="row-actions">
+                  <button type="submit" class="button">Speichern</button>
+                </div>
+              </form>
+              <form action="/admin/project/<%= project.slug %>/akten/katalog/<%= item.id %>/delete" method="post" style="margin-top:8px;" onsubmit="return confirm('„<%= String(item.title || '').replace(/\\/g, '\\\\').replace(/'/g, '\\\'') %>“ wirklich aus dem Katalog entfernen?\n\nBereits ausgestellte Strafen bleiben erhalten.');">
+                <%- include('partials/csrf-field') %>
+                <button type="submit" class="button gray">Löschen</button>
+              </form>
+            <% } else { %>
+              <p class="thread-meta">
+                <span class="status-badge <%= item.is_active ? 'active' : 'disabled' %>"><%= item.is_active ? 'Aktiv' : 'Inaktiv' %></span>
+              </p>
+              <h3 style="margin:4px 0;"><%= item.title %></h3>
+              <% if (item.meta) { %><p><strong>Meta:</strong> <%= item.meta %></p><% } %>
+              <% if (item.body) { %><p class="preserve-lines"><%= item.body %></p><% } %>
+            <% } %>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

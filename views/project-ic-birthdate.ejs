@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= birthdateFieldLabel || 'Geburtsdatum' %> - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %>">
+<div class="wrapper">
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: '' }) %>
+  <header class="site-header">
+    <div class="site-brand">
+      <h1><%= birthdateFieldLabel || 'Geburtsdatum' %></h1>
+      <p><%= project.name %></p>
+    </div>
+    <div class="top-nav">
+      <a href="<%= homePath %>" class="button gray">Zum Forum</a>
+    </div>
+  </header>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+
+  <div class="form-card">
+    <p class="thread-meta">Dieses Forum verlangt <%= (birthdateMode === 'real' ? 'dein echtes Geburtsdatum' : 'ein IC-Geburtsdatum für deinen Charakter') %>. Du kannst es hier jederzeit nachtragen oder ändern.</p>
+    <% if (currentBirthdate) { %>
+      <p>Aktuell gespeichert: <strong><%= formatIcBirthdateDisplay(currentBirthdate) %></strong></p>
+    <% } %>
+    <form method="post" action="<%= basePath %>" style="display:grid;gap:10px;max-width:360px;margin-top:12px;">
+      <%- include('partials/csrf-field') %>
+      <label for="ic_birthdate"><%= birthdateFieldLabel || 'Geburtsdatum' %> *</label>
+      <input id="ic_birthdate" name="ic_birthdate" type="text" inputmode="numeric" required
+             value="<%= currentBirthdate ? formatIcBirthdateDisplay(currentBirthdate) : '' %>"
+             placeholder="TT.MM.JJJJ">
+      <p class="thread-meta"><%= birthdateHelpText || 'Format TT.MM.JJJJ' %></p>
+      <button type="submit" class="button">Speichern</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

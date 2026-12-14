@@ -1,0 +1,13 @@
+<%
+  const bodyProject = typeof project !== 'undefined' ? project : null;
+  const bodyClassExtra = typeof extraBodyClass !== 'undefined' && extraBodyClass ? (' ' + extraBodyClass) : '';
+  const bodyClass = (typeof buildProjectBodyClass === 'function' && bodyProject)
+    ? buildProjectBodyClass(bodyProject)
+    : ('theme-' + ((bodyProject && bodyProject.theme_variant) || 'modern')
+      + ' font-' + ((bodyProject && bodyProject.font_variant) || 'sans')
+      + ' color-' + ((bodyProject && bodyProject.color_variant) || 'default')
+      + ' layout-' + ((bodyProject && bodyProject.layout_variant) || 'classic')
+      + ((bodyProject && bodyProject.background_variant && bodyProject.background_variant !== 'none') ? (' bg-' + bodyProject.background_variant) : ''));
+  const bodyStyle = (typeof buildProjectCssVars === 'function' && bodyProject) ? buildProjectCssVars(bodyProject) : '';
+%>
+<body class="<%= bodyClass %><%= bodyClassExtra %>"<% if (bodyStyle) { %> style="<%= bodyStyle %>"<% } %>>

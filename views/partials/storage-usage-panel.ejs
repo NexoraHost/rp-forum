@@ -1,0 +1,44 @@
+<% const su = typeof storageUsage !== 'undefined' && storageUsage ? storageUsage : null; %>
+<% const usedMb = su ? su.totalMB : (typeof storageUsageMB !== 'undefined' ? storageUsageMB : 0); %>
+<% const limitMb = su ? su.limitMB : 0; %>
+<div class="storage-usage-panel">
+  <p class="thread-meta">
+    <strong>Speicher:</strong> <%= usedMb %> MB / <%= limitMb %> MB
+    <% if (su && su.percentUsed) { %> (<%= su.percentUsed %> %)<% } %>
+  </p>
+  <% if (su) { %>
+    <div class="storage-bar" style="height:8px;background:rgba(148,163,184,0.2);border-radius:999px;overflow:hidden;margin:8px 0;">
+      <div style="height:100%;width:<%= Math.min(100, su.percentUsed || 0) %>%;background:<%= su.isOverLimit ? '#ef4444' : (su.isNearLimit ? '#f59e0b' : 'var(--accent,#a855f7)') %>;"></div>
+    </div>
+    <details class="admin-details" style="margin-top:8px;">
+      <summary>Aufschlüsselung (Forum, Module, Dateien)</summary>
+      <ul class="thread-meta" style="margin:8px 0 0 18px;line-height:1.6;">
+        <li>Forum (Threads, Beiträge, Kategorien): <%= su.breakdown.forumLabel || (su.breakdown.forumMB + ' MB') %></li>
+        <li>Spieler-Meldungen: <%= su.breakdown.reportsLabel || (su.breakdown.reportsMB + ' MB') %></li>
+        <li>Fahrzeug-Anmeldungen inkl. Verlauf: <%= su.breakdown.vehiclesLabel || (su.breakdown.vehiclesMB + ' MB') %><% if (su.breakdown.vehiclesCount) { %> (<%= su.breakdown.vehiclesCount %> Einträge)<% } %></li>
+        <li>Einsatzberichte: <%= su.breakdown.einsatzberichteLabel || ((su.breakdown.einsatzberichteMB || 0) + ' MB') %></li>
+        <li>Feature Requests: <%= su.breakdown.featureRequestsLabel || ((su.breakdown.featureRequestsMB || 0) + ' MB') %></li>
+        <li>Bewerbungen: <%= su.breakdown.applicationsLabel || ((su.breakdown.applicationsMB || 0) + ' MB') %></li>
+        <li>Dokumentation: <%= su.breakdown.docsLabel || ((su.breakdown.docsMB || 0) + ' MB') %></li>
+        <li>Akten / Strafen<% if (su.breakdown.aktenCount) { %> (<%= su.breakdown.aktenCount %>)<% } %>: <%= su.breakdown.aktenLabel || ((su.breakdown.aktenMB || 0) + ' MB') %></li>
+        <li>Umfragen: <%= su.breakdown.pollsLabel || ((su.breakdown.pollsMB || 0) + ' MB') %></li>
+        <li>Events: <%= su.breakdown.eventsLabel || ((su.breakdown.eventsMB || 0) + ' MB') %></li>
+        <li>Auto-Mod: <%= su.breakdown.automodLabel || ((su.breakdown.automodMB || 0) + ' MB') %></li>
+        <li>Profile / Avatare: <%= su.breakdown.profilesLabel || ((su.breakdown.profilesMB || 0) + ' MB') %></li>
+        <li>Verwarnungen &amp; Sperren: <%= su.breakdown.moderationLabel || ((su.breakdown.moderationMB || 0) + ' MB') %></li>
+        <li>Support-Tickets: <%= su.breakdown.ticketsLabel || (su.breakdown.ticketsMB + ' MB') %></li>
+        <li>Dateien (Logo, Anhänge, Avatare): <%= su.breakdown.filesLabel || (su.breakdown.filesMB + ' MB') %></li>
+      </ul>
+    </details>
+    <% if (su.isNearLimit && !su.isOverLimit) { %>
+      <div class="alert warning" style="margin-top:10px;">Speicher fast voll (90 %+). Bald können keine neuen Inhalte mehr angelegt werden.</div>
+    <% } %>
+    <% if (su.isOverLimit) { %>
+      <div class="alert danger" style="margin-top:10px;">
+        Speicherlimit überschritten (<%= su.overageMB %> MB drüber).
+        Neue Threads, Nachrichten, Meldungen und Uploads sind blockiert.
+      </div>
+    <% } %>
+  <% } %>
+  <p class="thread-meta" style="margin-top:8px;">Zählt alle projektbezogenen Texte, Modul-Daten (Umfragen, Events, Auto-Mod, Logs …) und Uploads. System- und Entwickler-Daten sind nicht enthalten.</p>
+</div>

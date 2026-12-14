@@ -1,0 +1,33 @@
+{
+  "name": "rp-forum",
+  "version": "1.0.0",
+  "description": "Selbst gehostetes Forum für Roleplay-Communities: Forum, Spieler-Meldungen, Akten, Fahrzeuge, Bewerbungen, Server-Status und mehr.",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "test": "node scripts/smoke-test.js"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "connect-sqlite3": "^0.9.18",
+    "ejs": "^3.1.9",
+    "express": "^4.22.3",
+    "express-rate-limit": "^8.7.6",
+    "express-session": "^1.17.3",
+    "gamedig": "^5.3.3",
+    "helmet": "^9.0.0",
+    "multer": "^2.5.0",
+    "pdfkit": "^0.15.2",
+    "sanitize-html": "^2.18.2",
+    "sqlite3": "^5.1.7"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20.6"
+  },
+  "overrides": {
+    "gamedig": {
+      "fast-xml-parser": "^5.12.1"
+    }
+  }
+}

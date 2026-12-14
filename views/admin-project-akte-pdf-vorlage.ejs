@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Polizei-PDF-Vorlage - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <style>
+    .pdf-template-form { display: grid; gap: 10px; max-width: 760px; }
+    .pdf-template-form textarea { min-height: 88px; }
+    .locked-disclaimer {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border: 2px solid #9a3412;
+      border-radius: 12px;
+      background: #fff7ed;
+      color: #7c2d12;
+      max-width: 760px;
+    }
+    .locked-disclaimer h3 { margin: 0 0 8px; font-size: 0.95rem; letter-spacing: 0.04em; }
+    .placeholder-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+    .placeholder-list code { font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+<div class="wrapper admin-wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <h1>Polizei-PDF-Vorlage</h1>
+      <p>Briefkopf und Texte für Strafbescheid-PDFs · <%= project.name %></p>
+    </div>
+    <div class="top-nav">
+      <a href="/admin/project/<%= project.slug %>/akten/pdf-vorlage/vorschau.pdf" class="button" target="_blank" rel="noreferrer">Vorschau-PDF</a>
+      <a href="/admin/project/<%= project.slug %>/akten/katalog" class="button gray">Bußgeldkatalog</a>
+      <a href="/admin/project/<%= project.slug %>/akten" class="button gray">Zu den Akten</a>
+    </div>
+  </header>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'akten', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+
+  <div class="card admin-card">
+    <p class="thread-meta">
+      Hier legt die Polizei fest, wie der Strafbescheid als PDF aussieht (Behörde, Abteilung, Briefkopf, Einleitung, Schlusssatz).
+      Platzhalter wie <code>{{ic_name}}</code> werden beim Export automatisch ersetzt.
+      Die Vorlage zählt zum Speicher dieses Forums.
+    </p>
+    <p class="thread-meta"><strong>Unveränderbar:</strong> Unten auf jedem PDF steht fest, dass es nur für Roleplay gilt und kein echter Bescheid ist. Das kann niemand aus der Vorlage entfernen.</p>
+
+    <h2 style="margin-top:18px;">Platzhalter</h2>
+    <ul class="placeholder-list">
+      <% placeholders.forEach(function(item) { %>
+        <li><code>{{<%= item.key %>}}</code> <span class="thread-meta"><%= item.label %></span></li>
+      <% }); %>
+    </ul>
+
+    <div class="locked-disclaimer">
+      <h3><%= rpDisclaimerHeadline %></h3>
+      <p style="margin:0;line-height:1.45;"><%= rpDisclaimerBody %></p>
+      <p class="thread-meta" style="margin:10px 0 0;color:#9a3412;">Dieser Kasten steht fest auf jeder Seite des PDFs. Er ist nicht editierbar.</p>
+    </div>
+
+    <% if (canManageAkten) { %>
+      <form class="pdf-template-form" action="/admin/project/<%= project.slug %>/akten/pdf-vorlage" method="post" style="margin-top:22px;">
+        <%- include('partials/csrf-field') %>
+        <label for="authority_name">Behördenname (leer = Forum-Name)</label>
+        <input id="authority_name" name="authority_name" type="text" maxlength="<%= limits.authority_name %>" value="<%= template.authority_name || '' %>" placeholder="<%= project.name %>">
+
+        <label for="department">Abteilung / Dienststelle</label>
+        <input id="department" name="department" type="text" maxlength="<%= limits.department %>" value="<%= template.department || '' %>" placeholder="z. B. Polizeipräsidium, Bußgeldstelle">
+
+        <label for="document_title">Dokumenttitel</label>
+        <input id="document_title" name="document_title" type="text" maxlength="<%= limits.document_title %>" value="<%= template.document_title || '' %>" placeholder="STRAFBESCHEID">
+
+        <label for="letterhead">Briefkopf / Anschrift (optional)</label>
+        <textarea id="letterhead" name="letterhead" maxlength="<%= limits.letterhead %>" placeholder="z. B. LSPD · Mission Row&#10;Nur für In-Character-Zwecke"><%= template.letterhead || '' %></textarea>
+
+        <label for="intro_text">Einleitung vor der Person (optional)</label>
+        <textarea id="intro_text" name="intro_text" maxlength="<%= limits.intro_text %>" placeholder="z. B. Gegen {{ic_name}} ergeht folgender RP-Bescheid."><%= template.intro_text || '' %></textarea>
+
+        <label for="closing_text">Schlusssatz / Aufforderung (RP)</label>
+        <textarea id="closing_text" name="closing_text" maxlength="<%= limits.closing_text %>"><%= template.closing_text || '' %></textarea>
+
+        <label for="issuer_label">Beschriftung links (Aussteller)</label>
+        <input id="issuer_label" name="issuer_label" type="text" maxlength="<%= limits.issuer_label %>" value="<%= template.issuer_label || '' %>">
+
+        <label for="recipient_label">Beschriftung rechts (Empfang)</label>
+        <input id="recipient_label" name="recipient_label" type="text" maxlength="<%= limits.recipient_label %>" value="<%= template.recipient_label || '' %>">
+
+        <label for="stamp_label">Stempel-Text</label>
+        <input id="stamp_label" name="stamp_label" type="text" maxlength="<%= limits.stamp_label %>" value="<%= template.stamp_label || '' %>">
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
+          <button type="submit" class="button">Vorlage speichern</button>
+        </div>
+      </form>
+      <form action="/admin/project/<%= project.slug %>/akten/pdf-vorlage" method="post" style="margin-top:12px;" onsubmit="return confirm('Vorlage wirklich auf den Standard zurücksetzen?');">
+        <%- include('partials/csrf-field') %>
+        <input type="hidden" name="reset" value="1">
+        <button type="submit" class="button gray">Standard wiederherstellen</button>
+      </form>
+    <% } else { %>
+      <p class="thread-meta" style="margin-top:16px;">Du kannst die Vorlage einsehen. Zum Bearbeiten brauchst du das Recht „Akten und Strafen verwalten“.</p>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

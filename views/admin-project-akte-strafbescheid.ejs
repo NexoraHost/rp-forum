@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Strafbescheid <%= aktenzeichen %> - <%= project.name %></title>
+  <style>
+    :root {
+      --ink: #111827;
+      --muted: #4b5563;
+      --line: #1f2937;
+      --paper: #ffffff;
+      --stamp: #9f1239;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #e5e7eb;
+      color: var(--ink);
+      font-family: "Times New Roman", Times, "Liberation Serif", serif;
+      line-height: 1.45;
+    }
+    .screen-bar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+    }
+    .screen-bar p { margin: 0; font-size: 0.92rem; opacity: 0.9; }
+    .screen-bar .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .screen-bar a,
+    .screen-bar button {
+      appearance: none;
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      color: #0f172a;
+      background: #f8fafc;
+    }
+    .screen-bar button.primary { background: #38bdf8; }
+    .sheet-wrap {
+      padding: 24px 16px 48px;
+    }
+    .sheet {
+      width: min(820px, 100%);
+      margin: 0 auto;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18);
+      padding: 36px 42px 48px;
+      position: relative;
+    }
+    .sheet-header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: start;
+      border-bottom: 3px double var(--line);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    .authority {
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0 0 6px;
+    }
+    .sheet-header h1 {
+      margin: 0;
+      font-size: 1.85rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .meta-box {
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      min-width: 220px;
+      font-size: 0.92rem;
+    }
+    .meta-box strong { display: block; margin-bottom: 4px; }
+    .section-title {
+      margin: 22px 0 8px;
+      font-size: 1.05rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border-bottom: 1px solid #9ca3af;
+      padding-bottom: 4px;
+    }
+    .data-grid {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 8px 14px;
+      font-size: 1.02rem;
+    }
+    .data-grid .label { color: var(--muted); }
+    .offense-box {
+      margin-top: 10px;
+      border: 1px solid var(--line);
+      padding: 14px 16px;
+      background: #fafafa;
+    }
+    .offense-box h2 {
+      margin: 0 0 8px;
+      font-size: 1.25rem;
+    }
+    .offense-meta {
+      margin: 0 0 10px;
+      font-weight: 700;
+    }
+    .offense-body {
+      white-space: pre-wrap;
+      margin: 0;
+    }
+    .notice {
+      margin-top: 18px;
+      font-size: 0.98rem;
+    }
+    .signatures {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      margin-top: 42px;
+    }
+    .signature-line {
+      border-top: 1px solid var(--line);
+      padding-top: 8px;
+      min-height: 72px;
+      font-size: 0.95rem;
+    }
+    .stamp {
+      position: absolute;
+      right: 48px;
+      bottom: 120px;
+      width: 120px;
+      height: 120px;
+      border: 3px solid var(--stamp);
+      border-radius: 50%;
+      color: var(--stamp);
+      display: grid;
+      place-items: center;
+      text-align: center;
+      font-family: system-ui, sans-serif;
+      font-weight: 800;
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      transform: rotate(-12deg);
+      opacity: 0.85;
+      pointer-events: none;
+    }
+    .stamp span { display: block; line-height: 1.2; padding: 8px; }
+    .footer-note {
+      margin-top: 36px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      border-top: 1px solid #d1d5db;
+      padding-top: 10px;
+    }
+    .rp-legal-banner {
+      margin-top: 28px;
+      padding: 12px 14px;
+      border: 2px solid #9a3412;
+      background: #fff7ed;
+      color: #7c2d12;
+    }
+    .rp-legal-banner strong {
+      display: block;
+      letter-spacing: 0.04em;
+      font-size: 0.82rem;
+      margin-bottom: 6px;
+    }
+    .rp-legal-banner p {
+      margin: 0;
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+    .attachments {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .attachments img {
+      width: 100%;
+      height: 110px;
+      object-fit: cover;
+      border: 1px solid #9ca3af;
+    }
+    @media (max-width: 700px) {
+      .sheet { padding: 24px 18px 32px; }
+      .sheet-header, .data-grid, .signatures { grid-template-columns: 1fr; }
+      .stamp { display: none; }
+    }
+    @media print {
+      @page { margin: 14mm; }
+      body { background: #fff; }
+      .screen-bar { display: none !important; }
+      .sheet-wrap { padding: 0; }
+      .sheet {
+        width: auto;
+        border: 0;
+        box-shadow: none;
+        padding: 0;
+      }
+      .stamp { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .rp-legal-banner { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="screen-bar">
+    <p>Strafbescheid · fertiges PDF zum direkten Versand oder im Browser drucken.</p>
+    <div class="actions">
+      <a href="<%= backUrl %>"><%= typeof isPlayerView !== 'undefined' && isPlayerView ? 'Zurück zu meinen Bescheiden' : 'Zurück zur Akte' %></a>
+      <a class="primary" href="<%= pdfUrl %>" style="background:#38bdf8;color:#0f172a;"><%= typeof isPlayerView !== 'undefined' && isPlayerView ? 'PDF öffnen' : 'PDF herunterladen' %></a>
+      <button type="button" onclick="window.print()">Drucken</button>
+    </div>
+  </div>
+
+  <div class="sheet-wrap">
+    <article class="sheet">
+<% const tpl = typeof pdfTemplate !== 'undefined' && pdfTemplate ? pdfTemplate : {}; %>
+      <header class="sheet-header">
+        <div>
+          <p class="authority"><%= tpl.authority_name || project.name %></p>
+          <% if (tpl.department) { %><p style="margin:4px 0 0;color:var(--muted);"><%= tpl.department %></p><% } %>
+          <% if (tpl.letterhead) { %><p style="margin:6px 0 0;color:var(--muted);white-space:pre-wrap;"><%= tpl.letterhead %></p><% } %>
+          <h1><%= tpl.document_title || 'Strafbescheid' %></h1>
+          <p style="margin:8px 0 0;color:var(--muted);">
+            <%= entryTypeLabels[entry.entry_type] || entry.entry_type %>
+            · Status: <%= entry.is_active ? 'offen / aktiv' : 'erledigt / inaktiv' %>
+          </p>
+        </div>
+        <div class="meta-box">
+          <strong>Aktenzeichen</strong>
+          <%= aktenzeichen %><br>
+          <strong style="margin-top:8px;">Ausgestellt</strong>
+          <%= issuedAtLabel %>
+        </div>
+      </header>
+
+      <% if (tpl.intro_text) { %>
+        <p class="notice" style="background:transparent;border:0;padding:0 0 12px;"><%= tpl.intro_text %></p>
+      <% } %>
+
+      <h2 class="section-title">Betroffene Person</h2>
+      <div class="data-grid">
+        <div class="label">IC-Name</div>
+        <div><%= akte.ic_name || akte.account_name || '—' %></div>
+        <div class="label">Geburtsdatum</div>
+        <div><%= (akte.ic_birthdate_display || akte.ic_birthdate) ? formatIcBirthdateDisplay(akte.ic_birthdate_display || akte.ic_birthdate) : '—' %></div>
+        <div class="label">Forum-Account</div>
+        <div><%= akte.account_name || '—' %></div>
+      </div>
+
+      <h2 class="section-title">Tatvorwurf / Maßnahme</h2>
+      <div class="offense-box">
+        <h2><%= entry.title || 'Ohne Titel' %></h2>
+        <% if (entry.meta) { %>
+          <p class="offense-meta">Details / Betrag: <%= entry.meta %></p>
+        <% } %>
+        <% if (entry.body) { %>
+          <p class="offense-body"><%= entry.body %></p>
+        <% } else { %>
+          <p class="offense-body" style="color:var(--muted);">Keine weitere Beschreibung hinterlegt.</p>
+        <% } %>
+      </div>
+
+      <% if (entry.attachmentList && entry.attachmentList.length) { %>
+        <h2 class="section-title">Anlagen / Beweismittel</h2>
+        <div class="attachments">
+          <% entry.attachmentList.forEach(function(attachment, index) { %>
+            <img src="<%= attachment %>" alt="Anlage <%= index + 1 %>">
+          <% }) %>
+        </div>
+      <% } %>
+
+      <p class="notice">
+        <%= tpl.closing_text || ('Dieser Bescheid ergeht im Rahmen des Roleplay-Aktenwesens von ' + project.name + '.') %>
+      </p>
+      <% if (typeof paymentLabel !== 'undefined' && paymentLabel) { %>
+        <p class="notice" style="border-color:#0369a1;background:#f0f9ff;color:#0c4a6e;">
+          <strong>Zahlungsstatus (RP):</strong> <%= paymentLabel %>
+        </p>
+      <% } %>
+
+      <div class="signatures">
+        <div class="signature-line">
+          <%= tpl.issuer_label || 'Ausstellende Stelle / Beamter' %><br>
+          <%= entry.author_name || '—' %>
+        </div>
+        <div class="signature-line">
+          <%= tpl.recipient_label || 'Empfangsbestätigung (RP)' %><br>
+          Unterschrift Betroffene/r
+        </div>
+      </div>
+
+      <div class="stamp">
+        <span><%= tpl.stamp_label || 'AMTLICH · NUR RP' %></span>
+      </div>
+
+      <div class="rp-legal-banner">
+        <strong><%= typeof rpDisclaimerHeadline !== 'undefined' ? rpDisclaimerHeadline : 'NUR FÜR ROLEPLAY — KEIN ECHTER BEHÖRDLICHER BESCHEID' %></strong>
+        <p><%= typeof rpDisclaimerBody !== 'undefined' ? rpDisclaimerBody : 'Dieses Dokument ist ausschließlich ein In-Character-Schreiben für das Roleplay im Forum. Es hat keine rechtliche Wirkung in der realen Welt.' %></p>
+      </div>
+
+      <p class="footer-note">
+        Dokument-ID <%= aktenzeichen %> · erzeugt aus Akte #<%= akte.id %>, Eintrag #<%= entry.id %> · nur für Roleplay, keine echte Behörde.
+      </p>
+    </article>
+  </div>
+</body>
+</html>

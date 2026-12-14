@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teilnehmer - <%= event.title %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+</head>
+<body class="theme-<%= project.theme_variant || 'modern' %> font-<%= project.font_variant || 'sans' %> color-<%= project.color_variant || 'default' %> layout-<%= project.layout_variant || 'classic' %>">
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand"><div><h1>Teilnehmer</h1><p><%= event.title %> · <%= formatEventDateLabel(event.starts_at) %></p></div></div>
+    <div class="top-nav"><a href="/admin/project/<%= project.slug %>/events" class="button gray">Zurück</a></div>
+  </header>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+  <%- include('partials/admin-project-tabs', { project, activeTab: 'events', projectAdmin: typeof projectAdmin !== 'undefined' ? projectAdmin : {} }) %>
+
+  <div class="card admin-card">
+    <h2>Anmeldungen (<%= rsvps.length %>)</h2>
+    <% if (!rsvps.length) { %>
+      <p>Noch keine Anmeldungen.</p>
+    <% } else { %>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Spieler</th><th>Notiz</th><th>Angemeldet</th></tr></thead>
+          <tbody>
+            <% rsvps.forEach(r => { %>
+              <tr>
+                <td><%= r.user_name || r.user_email || ('User #' + r.user_id) %></td>
+                <td><%= r.note || '—' %></td>
+                <td><%= r.created_at %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>

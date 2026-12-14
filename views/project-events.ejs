@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event-Kalender - <%= project.name %></title>
+  <link rel="stylesheet" href="/css/styles.css?v=magazine-sticky-1">
+  <%- include('partials/project-favicon') %>
+  <style>
+    .event-list { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+    .event-item {
+      display: block; padding: 16px 18px; border-radius: 14px;
+      border: 1px solid rgba(148,163,184,0.18); background: rgba(15,23,42,0.28);
+      text-decoration: none; color: inherit;
+    }
+    .event-item:hover { border-color: var(--accent, #a855f7); }
+    .event-item.is-past { opacity: 0.72; }
+    .event-item h3 { margin: 6px 0 4px; font-size: 1.05rem; }
+    .event-meta { display: flex; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 0.9rem; }
+  </style>
+</head>
+<%- include('partials/project-body-attrs') %>
+<div class="wrapper">
+  <header class="site-header">
+    <div class="site-brand">
+      <div>
+        <h1>Event-Kalender</h1>
+        <p>Termine &amp; Anmeldungen für <strong><%= project.name %></strong>.</p>
+      </div>
+    </div>
+    <div class="top-nav">
+      <a href="<%= homePath %>" class="button gray">Zurück</a>
+      <% if (currentUser) { %>
+        <%- include('partials/project-admin-link') %>
+        <form action="/logout" method="post" style="display:inline;">
+          <%- include('partials/csrf-field') %>
+          <button type="submit" class="button gray">Logout</button>
+        </form>
+      <% } %>
+    </div>
+  </header>
+
+  <%- include('partials/visitor-feature-nav', { activeVisitorNav: 'events' }) %>
+  <% if (flash) { %><div class="alert <%= flash.type %>"><%= flash.text %></div><% } %>
+
+  <div class="card admin-card">
+    <h2>Kommende &amp; vergangene Events</h2>
+    <% if (!events || !events.length) { %>
+      <p>Noch keine Events eingetragen.</p>
+    <% } else { %>
+      <div class="event-list">
+        <% events.forEach(ev => { %>
+          <a class="event-item<%= ev.isPast ? ' is-past' : '' %>" href="<%= eventsPath %>/<%= ev.id %>">
+            <div class="event-meta">
+              <span class="status-badge <%= ev.status === 'scheduled' && !ev.isPast ? 'active' : 'disabled' %>">
+                <%= ev.status === 'completed' ? 'Beendet' : (ev.isPast ? 'Vergangen' : 'Geplant') %>
+              </span>
+              <% if (ev.userGoing) { %><span class="status-badge active">Du bist dabei</span><% } %>
+              <% if (ev.isFull && !ev.userGoing) { %><span class="status-badge warning">Ausgebucht</span><% } %>
+            </div>
+            <h3><%= ev.title %></h3>
+            <div class="event-meta">
+              <span><%= formatEventDateLabel(ev.starts_at) %></span>
+              <% if (ev.location) { %><span>· <%= ev.location %></span><% } %>
+              <span>· <%= ev.going_count || 0 %><% if (ev.capacity) { %>/<%= ev.capacity %><% } %> Anmeldungen</span>
+            </div>
+          </a>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+</body>
+</html>
